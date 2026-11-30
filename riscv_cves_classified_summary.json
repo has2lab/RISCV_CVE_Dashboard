@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 177,
-        "classification_date": "2026-11-20T09:04:16.911031",
+        "total_cves": 178,
+        "classification_date": "2026-11-30T10:28:42.636037",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,8 +16,8 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 177,
-        "successful": 177,
+        "total_processed": 178,
+        "successful": 178,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
@@ -26,7 +26,7 @@
             "Linux Kernel": 121,
             "Simulator": 8,
             "RISC-V Development Tools": 6,
-            "Device-Specific Firmware & Applications": 8,
+            "Device-Specific Firmware & Applications": 9,
             "Other": 4,
             "RISC-V Software Libraries": 1,
             "RISC-V Optimized Application Software": 1
@@ -2368,6 +2368,19 @@
             "severity_assessment": "High",
             "technical_details": "在 try_to_unmap_one() 中，__discard_anon_folio_pmd_locked() 在判断 folio 是否可丢弃前先清空 PMD；若 folio dirty 或有额外引用则恢复。由于没有 mmap 锁，临时 none PMD 与 munmap/mremap 并发。zap_pmd_range() 和 move_page_tables() 看到 none PMD 后不加 PMD 锁并跳过该 PMD。后续若 munmap，free_pmd_range() 会把恢复的 PMD 当作 bad 释放而未移除 rmap，导致 folio mapcount 滞留；若 whole-VMA MREMAP_DONTUNMAP，源 VMA 从 anon_vma 断开但恢复的 PMD 仍映射 folio；若 plain mremap，THP 不会被移动而只是被 unmap，数据丢失。前两种情况中 folio 仍被映射，但映射它的 VMA 不再链接到 anon_vma，anon_vma 释放后仍可通过 rmap 访问，形成 UAF。修复通过禁用 PMD 级 lazyfree THP 丢弃，改为 PTE 级拆分丢弃，避免临时 none PMD 窗口。若未来改用 invalidated PMD，需要先修复 RISC-V、LoongArch、s390 的 GUP-fast 以及 sparc64 的 thp_pte_count 计数。",
             "classification_timestamp": "2026-11-20T09:04:15.910873"
+        },
+        {
+            "cve_id": "CVE-2026-105415",
+            "category": "Device-Specific Firmware & Applications",
+            "summary": "Zephyr RTOS 的 Espressif MCPWM PWM 驱动在 mcpwm_esp32_set_cycles() 中未对调用者提供的 channel_idx 做边界检查，导致对 config->channel_config[] 数组的越界写入。在启用 CONFIG_USERSPACE 的 Espressif RISC-V SoC（如 ESP32-C6/C5）上，被授权访问 MCPWM 设备的用户线程可通过 pwm_set_cycles 系统调用传入任意通道号，造成内核态越界写入和错误寄存器访问，可能导致崩溃或提权。",
+            "key_points": [
+                "漏洞位于 drivers/pwm/pwm_mc_esp32.c 的 mcpwm_esp32_set_cycles()，缺失 channel_idx 边界检查，现有的 if (!channel) 检查无法拦截非法通道。",
+                "越界元素可写 channel->freq、channel->duty 和 channel->inverted，并使用越界的 timer_id/operator_id/generator_id 索引 MCPWM 硬件寄存器。",
+                "CONFIG_USERSPACE 启用时，用户态线程通过 pwm_set_cycles 系统调用传入任意 channel，可在内核 RAM 中造成部分可控写入，可能崩溃或提升权限；修复方案是增加通道边界检查。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞涉及 Zephyr RTOS 中 Espressif MCPWM PWM 驱动（drivers/pwm/pwm_mc_esp32.c）。函数 mcpwm_esp32_set_cycles() 使用调用者提供的 channel_idx 直接索引 config->channel_config[] 数组，缺少边界检查；代码中 if (!channel) 仅判断指针是否为空，无法防止越界。越界后驱动会向该伪通道结构写入 freq、duty、inverted 字段，并使用越界的 timer_id/operator_id/generator_id 访问 MCPWM 外设寄存器。由于 pwm_set_cycles() 是系统调用，z_vrfy_pwm_set_cycles() 和 z_impl_pwm_set_cycles() 均未验证 channel 值，在启用 CONFIG_USERSPACE 且配置了 PMP 的 Espressif RISC-V SoC（ESP32-C6，后续代码中的 ESP32-C5）上，已获得 MCPWM 设备访问权限的非特权用户线程可传入任意通道号，诱导内核态驱动越界写入。配置对象是内核 RAM 中的可写静态变量，因此用户线程能够实现部分可控的内核内存写以及异常的寄存器写操作，可能导致系统崩溃，并可被利用进行权限提升。未启用 CONFIG_USERSPACE 的构建不受安全影响，因为只有可信代码可调用驱动。官方修复在 mcpwm_esp32_set_cycles() 中增加了通道边界检查。",
+            "classification_timestamp": "2026-11-30T10:28:41.635865"
         }
     ]
 }
