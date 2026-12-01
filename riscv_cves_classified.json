@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 178,
-        "classification_date": "2026-11-30T10:28:42.636037",
+        "total_cves": 185,
+        "classification_date": "2026-12-01T18:03:07.075679",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 178,
-        "successful": 178,
+        "total_processed": 185,
+        "successful": 185,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 121,
+            "Linux Kernel": 128,
             "Simulator": 8,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -31329,6 +31329,1319 @@
                 }
             },
             "classification_timestamp": "2026-11-30T10:28:41.635865"
+        },
+        {
+            "cve_id": "CVE-2026-138870",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V CFI影子栈恢复令牌在用于ssamoswap.d之前未做地址检查，攻击者可提供无效令牌使内核先向任意地址写入4字节零值后才触发SIGSEGV。补丁在交换前检查令牌是否为有效用户地址，防止破坏内核内存。",
+            "key_points": [
+                "RISC-V CFI影子栈恢复路径中，ssamoswap.d直接使用用户提供的恢复令牌作为地址，未进行合法地址检查。",
+                "攻击者可构造指向内核空间的无效恢复令牌，使CPU在触发SIGSEGV前先向该地址写入4字节零值，可能破坏内核内存。",
+                "修复方案是在执行交换前检查恢复令牌是否位于合法用户地址范围内，阻止对内核地址的零写入。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞位于Linux内核RISC-V CFI（控制流完整性）影子栈恢复处理中。RISC-V CFI使用ssamoswap.d指令在恢复影子栈时交换恢复令牌，该指令会把恢复令牌作为目标地址写入。修复前，用户态可以传入恶意恢复令牌，使其指向任意内核地址；由于异常检查发生在写入之后，内核会在触发SIGSEGV前先向该内核地址写入4字节0，造成任意内核内存零写。补丁在交换前对恢复令牌进行用户地址范围校验（例如与TASK_SIZE比较），仅允许合法用户空间地址参与交换，从而防止越界写入。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-138870",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-11-30T13:22:15.900Z",
+                    "datePublished": "2026-11-30T13:25:45.456Z",
+                    "dateUpdated": "2026-11-30T13:25:45.456Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:25:45.456Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: cfi: Bounds check restore token before swap\n\nCurrently the user-provided shadow stack restore token is not checked\nbefore being used as the address in ssamoswap.d. While an invalid\nrestore token will be caught and raise SIGSEGV, this happens after\nwriting 4 bytes of zeroes anywhere in the address space. Check that the\nrestore token is at least a valid user address before the swap to ensure\nwe do not scribble over kernel memory."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/usercfi.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "66c9c713de597f9b40a319ebda4d3466ce2cdff0",
+                                        "lessThan": "34dbcdd0562461805f2fd276593517794b41e487",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "66c9c713de597f9b40a319ebda4d3466ce2cdff0",
+                                        "lessThan": "df333b72c0e14d6cffec72ce9a00503f12d1e28d",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/usercfi.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "7.0",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "7.0",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.4",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.0",
+                                                "versionEndExcluding": "7.3.4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.0",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/34dbcdd0562461805f2fd276593517794b41e487"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/df333b72c0e14d6cffec72ce9a00503f12d1e28d"
+                            }
+                        ],
+                        "title": "riscv: cfi: Bounds check restore token before swap",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:00:11.647980"
+        },
+        {
+            "cve_id": "CVE-2026-139163",
+            "category": "Linux Kernel",
+            "summary": "Linux 内核 BPF JIT 的 arch_bpf_timed_may_goto() 未保存/恢复用于传递栈参数的第 6-8 参数寄存器，导致 may_goto 触发的 C 代码调用可能破坏这些寄存器。攻击者可构造 BPF 程序绕过验证器对 call 的假设，造成内核地址损坏和崩溃。修复为在该路径中保存并恢复相应寄存器。",
+            "key_points": [
+                "x86-64 使用 r9，arm64 使用 x5-x7，RISC-V 使用 a5-a7 传递第 6-8 个栈参数。",
+                "arch_bpf_timed_may_goto() 只保存 R0-R5，未保存上述参数寄存器，内部 C 代码可能破坏它们。",
+                "BPF 验证器将 may_goto 视为非 call，因此允许在写栈参数与读取之间没有普通 call，但 may_goto 每 65535 次可能调用 C 代码，形成绕过。",
+                "攻击者可构造 BPF 程序使读取到的栈参数变为内核地址，导致后续 map_value 偏移写 0，造成内核内存损坏或崩溃。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "漏洞根因是 BPF JIT 的调用约定与 may_goto 的实现不匹配：JIT 将第 6-8 个函数栈参数通过寄存器传递，在 x86-64 上为 r9，在 arm64 上为 x5-x7，在 RISC-V 上为 a5-a7。验证器基于普通 call 规则，确保这些寄存器在写栈参数后到实际 call 之间、以及 callee 读取前不会被 call 破坏。但 may_goto 不被验证器视为 call，却每 65535 次迭代可能调用 arch_bpf_timed_may_goto()，该函数只保存了 R0-R5，未保存上述参数寄存器，内部 C 代码（如读取 hpet 时钟）可能修改这些寄存器。因此，攻击者可构造 BPF 程序在写入第 6 参数后进入子程序，先执行 may_goto，再读取该参数；此时寄存器/栈中的值可能已被 C 代码改为内核地址，后续访问 map_value 时越界写 0，最终导致内核崩溃或内存损坏。修复为在 arch_bpf_timed_may_goto() 中保存和恢复这些参数寄存器，代价为 x86-64 增加 2 条指令、arm64 增加 4 条、RISC-V 增加 6 条，仅在每 65535 次迭代时触发。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-139163",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-11-30T13:22:15.917Z",
+                    "datePublished": "2026-11-30T13:32:09.923Z",
+                    "dateUpdated": "2026-11-30T13:32:09.923Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:32:09.923Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Keep stack arguments in arch_bpf_timed_may_goto()\n\nThe JITs pass the first stack arguments of a call in registers:\n\n  x86-64    r9       argument 6\n  arm64     x5-x7    arguments 6-8\n  riscv64   a5-a7    arguments 6-8\n\n'*(u64 *)(r11 - 8) = rX' writes such a register in the caller.\n'rX = *(u64 *)(r11 + 8)' reads it in the callee. A call changes these\nregisters. Thus the verifier accepts no call between the write and the call\nof the callee, and no call in the callee before the read.\n\nmay_goto is not a call for the verifier. But one time in 65535 iterations\nit calls arch_bpf_timed_may_goto(), and this function calls C code. It\nsaves R0-R5 only.\n\n       *(u64 *)(r11 - 8) = 0      ; the verifier: argument 6 is 0\n       call sub\n  sub:\n    1: may_goto 2f                ; C code changes r9\n       goto 1b\n    2: r2 = *(u64 *)(r11 + 8)     ; r2 is a kernel address\n       r1 = map_value\n       r1 += r2\n       *(u64 *)(r1 + 0) = 0\n\nOn x86-64 the C code changes r9 when the time of may_goto is up. With the\nhpet clocksource a look at the clock changes r9 too. The prog above crashes\nthe kernel. LLVM does not emit such code: it reads stack arguments at the\nentry of a function, and it writes them immediately before the call.\n\nSave and restore these registers too. The cost is 2 insns on x86-64, 4 on\narm64 and 6 on riscv64, one time in 65535 iterations."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/net/bpf_timed_may_goto.S",
+                                    "arch/riscv/net/bpf_timed_may_goto.S",
+                                    "arch/x86/net/bpf_timed_may_goto.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "324c3ca6eed6fb7ec4e50f31d537953038b13c5f",
+                                        "lessThan": "009c5c6acd08f93a9bbf55c0881ae06cc221247a",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "324c3ca6eed6fb7ec4e50f31d537953038b13c5f",
+                                        "lessThan": "4d0f560f4926417f010ce38f8628c41bcad29c9f",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/net/bpf_timed_may_goto.S",
+                                    "arch/riscv/net/bpf_timed_may_goto.S",
+                                    "arch/x86/net/bpf_timed_may_goto.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "7.2",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "7.2",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.6",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.3.6"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/009c5c6acd08f93a9bbf55c0881ae06cc221247a"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/4d0f560f4926417f010ce38f8628c41bcad29c9f"
+                            }
+                        ],
+                        "title": "bpf: Keep stack arguments in arch_bpf_timed_may_goto()",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:00:40.898641"
+        },
+        {
+            "cve_id": "CVE-2026-100067",
+            "category": "Linux Kernel",
+            "summary": "Linux内核iommufd在将VFIO PCI dmabuf映射到另一个域时，未保留其MMIO属性，导致该BAR被错误映射为可缓存普通内存。在启用Svpbmt的RISC-V平台上，该错误会使设备I/O内存被当作普通内存映射，破坏内存类型隔离。修复在填充span时直接从记录的物理地址读取dmabuf PFN，避免从存储域回读时丢失MMIO标志。",
+            "key_points": [
+                "pfn_reader_fill_span() 从存储域经 batch_from_domain() 回读 PFN 时，batch_add_pfn() 将其默认标记为 BATCH_CPU_MEMORY，导致后续域丢失 IOMMU_MMIO 并设置 IOMMU_CACHE。",
+                "只有 span 中的空洞才进入 pfn_reader_fill_dmabuf() 获得 BATCH_MMIO，因此新添加或复制的域会被编程为错误的内存属性。",
+                "在 RISC-V Svpbmt 页表格式下，该错误会使 PCI BAR 被映射为普通可缓存内存而非 I/O 内存，破坏设备内存的不可缓存/顺序语义。",
+                "修复通过在每个 span 填充前直接从已记录的 phys 地址读取 dmabuf PFN，避免依赖域回读路径，确保 MMIO 属性保留。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "iommufd维护IOAS的页表。当VFIO PCI dmabuf首次映射时，现有域中使用IOMMU_MMIO（设备内存）属性；但之后添加新域或将区域复制到另一个IOAS时，pfn_reader_fill_span()会从pages->domains_itree中的存储域通过batch_from_domain()读回PFN，此时batch_add_pfn()将其标记为BATCH_CPU_MEMORY。只有span中的空洞部分会进入pfn_reader_fill_dmabuf()并被标记为BATCH_MMIO，因此后续域的prot被错误设置为IOMMU_CACHE置位、IOMMU_MMIO清零。在RISC-V Svpbmt页表格式下，该错误prot将PCI BAR映射为普通可缓存内存（normal memory）而非I/O内存，可能导致缓存一致性问题、设备寄存器访问语义异常、以及内存类型隔离被破坏。修复方法是在填充每个span前，先使用记录的phys（物理地址范围）读取dmabuf PFN，再走xarray/domain路径；phys范围始终存在，而domain回读仅用于避免重新pin用户页。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-100067",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-09-25T10:25:14.456Z",
+                    "datePublished": "2026-11-30T13:23:34.722Z",
+                    "dateUpdated": "2026-11-30T13:23:34.722Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:23:34.722Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\niommufd: Keep dmabuf PFNs MMIO when filling another domain\n\nA VFIO PCI dmabuf mapped into an IOAS is mapped with IOMMU_MMIO only in\nthe domains present when it is mapped. A domain added later, or a copy\nof the area into another IOAS, maps the same BAR as cacheable CPU\nmemory: IOMMU_CACHE set and IOMMU_MMIO clear.\n\nOnce the area is in pages->domains_itree, pfn_reader_fill_span() reads\nits PFNs back from the storage domain through batch_from_domain(), which\nadds them with batch_add_pfn() as BATCH_CPU_MEMORY. Only a hole in the\nspan reaches pfn_reader_fill_dmabuf() and gets BATCH_MMIO, so\nbatch_to_domain() programs the later domain with the wrong prot.\n\nThe effect depends on the page table format. io-pgtable-arm maps the BAR\nas Normal cacheable instead of Device memory, the AMDv1 and x86_64\ngeneric_pt formats set the SME C-bit on it when the tables are encrypted,\nand the RISC-V format with Svpbmt maps it as normal memory instead of IO.\n\nRead dmabuf PFNs from the recorded phys for every span, before the\nxarray and domain paths. The phys range is always available, and the\nread-back from a domain only serves to avoid re-pinning user pages.\n\nSashiko pointed this out while reviewing an RFC that plumbs the dma-buf\nmemory type through pfn_reader_fill_dmabuf()."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/iommu/iommufd/pages.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "74014a4b55f5df935977368efe09d650e22495f0",
+                                        "lessThan": "41a4026054ceed3539efa18e92cf6ac6282d5c7b",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "74014a4b55f5df935977368efe09d650e22495f0",
+                                        "lessThan": "769f2cd9226c96619d77fa16af84de74cae41b6b",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/iommu/iommufd/pages.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.19",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.19",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.4",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.19",
+                                                "versionEndExcluding": "7.3.4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.19",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/41a4026054ceed3539efa18e92cf6ac6282d5c7b"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/769f2cd9226c96619d77fa16af84de74cae41b6b"
+                            }
+                        ],
+                        "title": "iommufd: Keep dmabuf PFNs MMIO when filling another domain",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:01:42.522584"
+        },
+        {
+            "cve_id": "CVE-2026-139002",
+            "category": "Linux Kernel",
+            "summary": "Linux内核ACPI CPPC FFH访问器在跨CPU调用中忽略smp_call_function_single()的返回值，当目标CPU离线时，RISC-V与arm64会继续使用未初始化的回调输出。攻击者可能通过CPPC sysfs属性（如feedback_ctrs）读取内核栈未初始化数据，造成本地信息泄露。修复通过提前传播SMP调用错误并在RISC-V读路径检查回调状态来避免使用未初始化数据。",
+            "key_points": [
+                "smp_call_function_single()在目标CPU离线时返回-ENXIO且不执行回调，但arm64和RISC-V的CPPC FFH访问器忽略该错误，继续消费未初始化的回调输出。",
+                "CPU下线后CPPC sysfs属性仍然存在，攻击者可通过读取feedback_ctrs等接口暴露内核栈未初始化值，导致本地信息泄露。",
+                "修复方法是在使用回调输出前返回SMP调用错误；RISC-V的SBI/CSR读取还需检查回调状态，防止不支持CSR时复制未初始化数据。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "漏洞位于Linux内核ACPI CPPC的FFH访问路径。arm64和RISC-V访问器在调用smp_call_function_single()后未检查返回值；若目标CPU离线，该函数返回-ENXIO且不会初始化回调数据。后续代码仍将未初始化的栈变量作为计数器或状态使用，并可能通过/sys/devices/system/cpu/cpu*/acpi_cppc/feedback_ctrs等sysfs节点返回给用户态。RISC-V受影响范围包括SBI CPPC读写和CSR读写：读操作可能复制未初始化的值，写操作可能检查未初始化的回调状态。修复方案为：在辅助函数返回错误时立即向上传播；对于RISC-V读路径，先检查回调状态，仅在状态成功且值已初始化时才复制结果；写路径同样避免在跨CPU调用失败后使用未初始化的状态。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-139002",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-11-30T13:22:15.908Z",
+                    "datePublished": "2026-11-30T13:26:57.892Z",
+                    "dateUpdated": "2026-11-30T13:26:57.892Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:26:57.892Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nACPI: CPPC: Propagate errors from cross-CPU FFH calls\n\nThe arm64 and RISC-V CPPC FFH accessors ignore the return value of\nsmp_call_function_single(). If the target CPU is offline, the call can\nreturn -ENXIO without running the callback. The accessors then consume\ncallback output which was never initialized and may report success.\n\nCPU offlining leaves the CPU's CPPC sysfs attributes present. On arm64,\nthe AMU feature mask does not exclude an offline CPU, so a paired counter\nread can expose uninitialized stack values through feedback_ctrs. RISC-V\nhas the same problem in both SBI and CSR reads, and its write paths also\ninspect an uninitialized callback status after a failed cross-CPU call.\n\nReturn the SMP call error before using callback output. The arm64 single\nand paired counter readers already check the helper's return value. For\nRISC-V, also check the callback status before copying a read value: an\nunsupported CSR sets the error but does not initialize the value."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/kernel/topology.c",
+                                    "drivers/acpi/riscv/cppc.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "a47b936dc17f1e6ac709a86594ad000757e45728",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "ceaeb62c7cfe3e21d863b9f2c9108716256d5369",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "2a3cc60b2967feb8fda625fc1d0843324a81653c",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "77935425eeeff15bf9a85fe40e82f5255d9d1cf9",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "a4e4d7aaa482c633dd18169e134b63e0ce65f579",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "011569ece30d46ab0715c0ae41b93eb224e141fe",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "68c5debcc06d6d24f15dbf978780fc5efc147d5e",
+                                        "lessThan": "36e96b469da24868f727b4cd168d7cf01cbd163d",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/kernel/topology.c",
+                                    "drivers/acpi/riscv/cppc.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.11",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.11",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "5.15.226",
+                                        "lessThanOrEqual": "5.15.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.193",
+                                        "lessThanOrEqual": "6.1.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.6.163",
+                                        "lessThanOrEqual": "6.6.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.118",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.64",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.4",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "5.15.226"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "6.1.193"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "6.6.163"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "6.12.118"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "6.18.64"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "7.3.4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.11",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/a47b936dc17f1e6ac709a86594ad000757e45728"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/ceaeb62c7cfe3e21d863b9f2c9108716256d5369"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/2a3cc60b2967feb8fda625fc1d0843324a81653c"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/77935425eeeff15bf9a85fe40e82f5255d9d1cf9"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/a4e4d7aaa482c633dd18169e134b63e0ce65f579"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/011569ece30d46ab0715c0ae41b93eb224e141fe"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/36e96b469da24868f727b4cd168d7cf01cbd163d"
+                            }
+                        ],
+                        "title": "ACPI: CPPC: Propagate errors from cross-CPU FFH calls",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:02:11.478218"
+        },
+        {
+            "cve_id": "CVE-2026-139060",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 microblaze 架构的 rt_sigreturn 返回路径：ret_from_trap 将系统调用返回值 r3/r4 写回 pt_regs，覆盖了从信号帧恢复的 r4 寄存器，导致用户态寄存器损坏。修复方式是在 rt_sigreturn 返回时跳过这两次写回，直接进入 ret_from_trap_no_rval。",
+            "key_points": [
+                "ret_from_trap 写回 r3/r4 的设计对普通系统调用正确，但 sys_rt_sigreturn 已从信号帧恢复完整 pt_regs，写回操作会破坏恢复后的 r4。",
+                "该问题由 commit 791d0a169b91 在 v2.6.37 引入，此前保存/重载 r3/r4 的逻辑被删除；修复参考 ret_from_irq/ret_from_exc，跳过返回值写回。",
+                "实际影响主要在 microblaze 上多线程 + 信号风暴场景，编译器在原子 CAS 循环中把地址保存在 r4，r4 被清零后造成地址 0 处的 SIGSEGV。",
+                "注意：该漏洞架构为 microblaze，并非 RISC-V，但可归入 Linux 内核通用信号返回路径问题。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "microblaze 的 ret_from_trap 入口会把系统调用返回值 r3、r4 存回保存的 pt_regs。对于普通系统调用这是正确的，但 sys_rt_sigreturn() 同样经过该路径，而 restore_sigcontext() 已经从 signal frame 恢复所有寄存器；这两次 store 会把 C 函数遗留在 r3/r4 中的值覆盖恢复后的寄存器，由于 C 函数只有一个返回值 r3，r4 实际被破坏。修复不恢复旧的 save/reload 方案，而是在 store 之后标记 ret_from_trap_no_rval，并让进入点通过 r15 偏置 -8 使 rtsd r15,8 落到该标签，避免两次写入。该 bug 可在 qemu-system-microblazeel 上通过 uClibc-ng 的 tst-eintr1 压力测试稳定复现，未修复时 40 次中 23 次 SIGSEGV，修复后为 0；失败时寄存器 r4 为零、fault 地址为 0，r3 正常。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-139060",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-11-30T13:22:15.911Z",
+                    "datePublished": "2026-11-30T13:27:29.780Z",
+                    "dateUpdated": "2026-11-30T13:27:29.780Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:27:29.780Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nmicroblaze: don't clobber r3/r4 restored by rt_sigreturn\n\nret_from_trap begins by storing the system call return values r3 and r4\nback into the saved user pt_regs.  That is right for an ordinary system\ncall, but sys_rt_sigreturn() returns through the same path and has to be\ntransparent: restore_sigcontext() has just filled pt_regs from the signal\nframe, and every register must reach userspace exactly as saved.  The two\nstores overwrite the restored r3/r4 with whatever the C function left in\nthose registers.\n\nOnly r4 is actually lost, and that follows from how sigreturn is written\neverywhere rather than from chance.  Architectures have sys_rt_sigreturn()\nreturn the restored return-value register precisely so that this writeback\nstores the restored value -- arm returns regs->ARM_r0, riscv and csky\nregs->a0, arc regs->r0 -- and microblaze does the same through\n*rval_p = regs->r3 in restore_sigcontext().  But the entry macros treat r3\nand r4 as a pair, so ret_from_trap writes back two registers while a C\nfunction has only one return value; nothing carries the restored r4.\n\nCommit 791d0a169b91 (\"microblaze: Fix sys_rt_sigreturn_wrapper\") introduced\nthis in v2.6.37.  The old wrapper saved r3/r4 before the call and reloaded\nthem from pt_regs afterwards; switching brlid to brid removed the only\npoint where they were reloaded, and the stores have been overwriting them\never since.\n\nFix it the way the sibling paths already behave: ret_from_irq and\nret_from_exc restore the full register set and do not perform these stores\nat all.  Label the instruction after the stores ret_from_trap_no_rval and\nenter there, biasing r15 by -8 so that the ABI return \"rtsd r15, 8\" lands\non it; naming the entry rather than computing ret_from_trap + 8 keeps it\ncorrect if the number of stores ever changes.  Restoring the old\nsave/reload would work too, but costs four memory accesses and a branch to\nundo damage that is better not done.\n\nAny value the compiler keeps in r4 across a signal is lost.  The tightest\nwindows are the lwx/swx compare-and-swap retry loops gcc emits for atomics:\nin uClibc-ng's libc.so alone, 50 of 364 such loops hold the address in r4.\nThis is not specific to one libc -- musl passes the address as \"r\"(p), and\nglibc has no microblaze atomic-machine.h and so uses gcc's __atomic\nbuiltins, which expand the same way.  Triggering it needs threads plus a\nsignal storm, which is why it survived 15 years.\n\nReproduced on qemu-system-microblazeel (petalogix-s3adsp1800) by running\nthe uClibc-ng NPTL test tst-eintr1 40 times against an unchanged userspace:\non v7.2 built with gcc 16.2.0, 23 of 40 iterations died with SIGSEGV\nwithout this patch and 0 of 40 with it; on v7.0 built with gcc 12.5.0 the\nsame comparison gave 6 of 40 against 0 of 40.  The register dump of a\nfailing iteration shows the signature: a zero r4 and a fault at address 0,\nwhile r3 came back intact."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/microblaze/kernel/entry.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "518805174e7617238295d1f07985bb5ce69c575f",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "2ab82d62aaf54e178f1829707ef6bd83a31d8304",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "a3c8e0d870e9ac754732a07f9ef688589a6bb51a",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "4cb5736181bd5146c18e02d3498ec78f51cce770",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "5545d027ffa2aa99fb6dfefb5c5ccef8e5cc0826",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "87f78edf4b3deb58a8405d7eb401312aca7229c8",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "3f11e9ef8441e039c635b7acdbad992c1e27f644",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "791d0a169b912220d58e0ce4564d7bf1e68146a8",
+                                        "lessThan": "da6829138a39fa3b9ec318ca54ff89af9d94d350",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/microblaze/kernel/entry.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "2.6.37",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "2.6.37",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "5.10.275",
+                                        "lessThanOrEqual": "5.10.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "5.15.226",
+                                        "lessThanOrEqual": "5.15.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.193",
+                                        "lessThanOrEqual": "6.1.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.6.163",
+                                        "lessThanOrEqual": "6.6.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.117",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.63",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.4",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "5.10.275"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "5.15.226"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "6.1.193"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "6.6.163"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "6.12.117"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "6.18.63"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "7.3.4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "2.6.37",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/518805174e7617238295d1f07985bb5ce69c575f"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/2ab82d62aaf54e178f1829707ef6bd83a31d8304"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/a3c8e0d870e9ac754732a07f9ef688589a6bb51a"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/4cb5736181bd5146c18e02d3498ec78f51cce770"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/5545d027ffa2aa99fb6dfefb5c5ccef8e5cc0826"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/87f78edf4b3deb58a8405d7eb401312aca7229c8"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/3f11e9ef8441e039c635b7acdbad992c1e27f644"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/da6829138a39fa3b9ec318ca54ff89af9d94d350"
+                            }
+                        ],
+                        "title": "microblaze: don't clobber r3/r4 restored by rt_sigreturn",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:02:31.492186"
+        },
+        {
+            "cve_id": "CVE-2026-139628",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V BPF JIT在启用CFI时，BPF程序入口会因CFI前导码偏移，导致bpf_jit_free()按bpf_func指针获取的ro_header错误，可能释放无效内存。修复方法是在释放前从bpf_func中减去cfi_get_offset()，恢复原始JIT分配地址。",
+            "key_points": [
+                "漏洞位于RISC-V BPF JIT的bpf_jit_free()释放路径。",
+                "启用CFI时BPF入口点前移，导致从bpf_func推导ro_header时地址错误。",
+                "错误释放可能引发内核内存损坏或崩溃，修复通过减去cfi_get_offset()校正指针。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "在启用CONFIG_CFI_CLANG的RISC-V内核中，JIT编译的BPF程序在真正的BPF指令入口前会添加CFI preamble。prog->bpf_func被设置为偏移后的入口地址，而bpf_jit_free()假定bpf_func位于JIT分配区域起始处，通过该指针回推ro_header。启用CFI后该回推会得到错误的ro_header，后续释放操作可能释放错误地址。补丁在释放前执行bpf_func -= cfi_get_offset()，恢复原始分配基址后再获取ro_header并释放。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-139628",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-11-30T13:22:15.944Z",
+                    "datePublished": "2026-11-30T13:36:30.474Z",
+                    "dateUpdated": "2026-11-30T13:36:30.474Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:36:30.474Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Adjust bpf_func to account for CFI offset in bpf_jit_free on riscv\n\nWhen CFI is enabled, the actual BPF program entry point is shifted\nforward by a CFI preamble. During bpf_jit_free(), this shifted pointer\ncauses the wrong ro_header to be fetched, leading to a potential invalid\nmemory free.\n\nFix this by subtracting cfi_get_offset() from prog->bpf_func to\ncorrectly restore the original JITed allocation address before freeing."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/net/bpf_jit_core.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "e63985ecd22681c7f5975f2e8637187a326b6791",
+                                        "lessThan": "bc6c4dc3d16d64bd51fa9e8629e0db199bf857be",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "e63985ecd22681c7f5975f2e8637187a326b6791",
+                                        "lessThan": "6d256cd19d8c9fe49ece8a398ff78e55719626ee",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "e63985ecd22681c7f5975f2e8637187a326b6791",
+                                        "lessThan": "b31fef1d42ddcce4670e172eb9a381fcddbd051c",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "e63985ecd22681c7f5975f2e8637187a326b6791",
+                                        "lessThan": "93df8ae3267f19bf0c1135d26a0e21145dd0ea1c",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/net/bpf_jit_core.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.9",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.9",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.119",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.65",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.6",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.9",
+                                                "versionEndExcluding": "6.12.119"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.9",
+                                                "versionEndExcluding": "6.18.65"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.9",
+                                                "versionEndExcluding": "7.3.6"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.9",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/bc6c4dc3d16d64bd51fa9e8629e0db199bf857be"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/6d256cd19d8c9fe49ece8a398ff78e55719626ee"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/b31fef1d42ddcce4670e172eb9a381fcddbd051c"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/93df8ae3267f19bf0c1135d26a0e21145dd0ea1c"
+                            }
+                        ],
+                        "title": "bpf: Adjust bpf_func to account for CFI offset in bpf_jit_free on riscv",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:02:46.177632"
+        },
+        {
+            "cve_id": "CVE-2026-99912",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 RISC-V 内存管理路径：THP 拆分时产生的临时无效 PMD 因仍保留 _PAGE_LEAF 标志，被 page_table_check 误当作活动用户映射进行统计，导致页表审计计数残留并触发释放时 anon_map_count 非零等失败。修复通过收紧 pmd_user_accessible_page()，仅对仍具有 _PAGE_PRESENT 或 _PAGE_PROT_NONE 的叶子 PMD 进行统计，从而排除无效拆分中间态。",
+            "key_points": [
+                "RISC-V THP 拆分使用 pmd_mkinvalid() 清除 _PAGE_PRESENT 与 _PAGE_PROT_NONE，但保留 _PAGE_LEAF，形成‘拆分中’的无效 PMD 状态。",
+                "原 page_table_check 的 PMD 用户可访问性判断只检查 leaf 和用户权限，未排除该无效中间态。",
+                "COW 拆分匿名 THP 时，会先把无效 PMD 记为活动 PMD 映射，再在安装 PTE 表时重复统计新 PTE 映射，留下陈旧 PMD 计数。",
+                "计数残留最终在 folio 释放时表现为 anon_map_count 非零等 page_table_check 失败。",
+                "修复后 pmd_user_accessible_page() 只接受同时具备 _PAGE_LEAF 且带有 _PAGE_PRESENT 或 _PAGE_PROT_NONE 的 PMD；启用 CONFIG_PAGE_TABLE_CHECK=y 与 CONFIG_PAGE_TABLE_CHECK_ENFORCED=y 时，selftests/mm/cow 可通过。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "该漏洞影响启用 CONFIG_PAGE_TABLE_CHECK（尤其 CONFIG_PAGE_TABLE_CHECK_ENFORCED=y）的 RISC-V Linux 内核。RISC-V THP 拆分过程中，pmd_mkinvalid() 会清除 _PAGE_PRESENT 和 _PAGE_PROT_NONE，但保留 _PAGE_LEAF，以便 MM 层仍能识别该 PMD 为 THP 拆分中间态。然而 page_table_check 的 pmd_user_accessible_page() 仅检查 PMD 是否为叶子且具有用户权限，因此会把这种临时无效 PMD 视为活动用户映射。COW 故障拆分 PMD 级匿名 THP 时，该无效 PMD 先被统计为活动 PMD 映射，随后拆分安装 PTE 表时新的 PTE 映射又被统计一次，导致 PMD 统计残留。最终在 folio 释放时出现 anon_map_count 非零等 page_table_check 失败。修复通过收紧 pmd_user_accessible_page()，仅对带有 _PAGE_PRESENT 或 _PAGE_PROT_NONE 的叶子 PMD 进行统计，既保留 THP 拆分语义，又防止无效拆分 PMD 被当作活动用户映射。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-99912",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-09-25T10:25:14.444Z",
+                    "datePublished": "2026-11-30T13:18:12.927Z",
+                    "dateUpdated": "2026-11-30T13:18:12.927Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-11-30T13:18:12.927Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: mm: exclude invalid THP PMDs from page table check\n\nRISC-V THP splitting uses a temporary invalid PMD state where\npmd_mkinvalid() clears _PAGE_PRESENT and _PAGE_PROT_NONE but leaves\n_PAGE_LEAF set so the MM code can still recognize the PMD as a THP split\nin-progress entry.\n\nThat temporary state no longer describes a user-accessible mapping, but\npage_table_check currently treats it as one because the RISC-V PMD\nuser-accessibility test only checks whether the PMD is a leaf and has user\npermissions.\n\nAs a result, when a PMD-sized anonymous THP is split during a COW fault,\npage_table_check can account the invalid intermediate PMD as a live PMD\nmapping, and then account the replacement PTE mappings again when the\nsplit installs the PTE table.  This leaves stale PMD accounting behind and\nlater triggers page_table_check failures such as a non-zero anon_map_count\nwhen the folio is freed.\n\nFix this by tightening pmd_user_accessible_page() so PMD page-table-check\naccounting only considers leaf PMDs that still carry either _PAGE_PRESENT\nor _PAGE_PROT_NONE.  This preserves the THP split semantics required by\nthe MM code while preventing page_table_check from treating invalid split\nPMDs as live user mappings.\n\nWith CONFIG_PAGE_TABLE_CHECK=y and CONFIG_PAGE_TABLE_CHECK_ENFORCED=y,\ntools/testing/selftests/mm/cow completes successfully on RISC-V after this\nchange."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/include/asm/pgtable.h"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "c41f2ec5ff3c840e38922ac19d47808842b972b4",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "fd4d112f27c0ed7ea03d3868618d93fff29b9201",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "24df68281795de4b8ee11b71ccc5b9ba746127bd",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "cb24274f7d304d992e940be51234a3d9cfc179b5",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "d1078b473e559875f1d2aeec1ef9792b89e35209",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "3fee229a8eb936b96933c6b2cd02d2e87a4cc997",
+                                        "lessThan": "bdda2887cbf3937c2d0f56589c2124c4167324e1",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/include/asm/pgtable.h"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.19",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.19",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.193",
+                                        "lessThanOrEqual": "6.1.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.6.163",
+                                        "lessThanOrEqual": "6.6.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.117",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.63",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.4",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc1",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "6.1.193"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "6.6.163"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "6.12.117"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "6.18.63"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "7.3.4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.19",
+                                                "versionEndExcluding": "7.4-rc1"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/c41f2ec5ff3c840e38922ac19d47808842b972b4"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/fd4d112f27c0ed7ea03d3868618d93fff29b9201"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/24df68281795de4b8ee11b71ccc5b9ba746127bd"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/cb24274f7d304d992e940be51234a3d9cfc179b5"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/d1078b473e559875f1d2aeec1ef9792b89e35209"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/bdda2887cbf3937c2d0f56589c2124c4167324e1"
+                            }
+                        ],
+                        "title": "riscv: mm: exclude invalid THP PMDs from page table check",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-01T18:03:06.075517"
         }
     ]
 }
