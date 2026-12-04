@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 185,
-        "classification_date": "2026-12-01T18:03:07.075679",
+        "total_cves": 187,
+        "classification_date": "2026-12-04T02:29:48.906897",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 185,
-        "successful": 185,
+        "total_processed": 187,
+        "successful": 187,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 128,
+            "Linux Kernel": 130,
             "Simulator": 8,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -2477,6 +2477,35 @@
             "severity_assessment": "Medium",
             "technical_details": "该漏洞影响启用 CONFIG_PAGE_TABLE_CHECK（尤其 CONFIG_PAGE_TABLE_CHECK_ENFORCED=y）的 RISC-V Linux 内核。RISC-V THP 拆分过程中，pmd_mkinvalid() 会清除 _PAGE_PRESENT 和 _PAGE_PROT_NONE，但保留 _PAGE_LEAF，以便 MM 层仍能识别该 PMD 为 THP 拆分中间态。然而 page_table_check 的 pmd_user_accessible_page() 仅检查 PMD 是否为叶子且具有用户权限，因此会把这种临时无效 PMD 视为活动用户映射。COW 故障拆分 PMD 级匿名 THP 时，该无效 PMD 先被统计为活动 PMD 映射，随后拆分安装 PTE 表时新的 PTE 映射又被统计一次，导致 PMD 统计残留。最终在 folio 释放时出现 anon_map_count 非零等 page_table_check 失败。修复通过收紧 pmd_user_accessible_page()，仅对带有 _PAGE_PRESENT 或 _PAGE_PROT_NONE 的叶子 PMD 进行统计，既保留 THP 拆分语义，又防止无效拆分 PMD 被当作活动用户映射。",
             "classification_timestamp": "2026-12-01T18:03:06.075517"
+        },
+        {
+            "cve_id": "CVE-2026-142792",
+            "category": "Linux Kernel",
+            "summary": "该 CVE 修复 Linux 内核资源管理中的竞态条件/UAF 问题：devm_request_resource() 在释放 resource_lock 后仍通过冲突资源指针格式化错误消息，冲突资源可能已被释放。用户可通过并发 bind/unbind 触发重叠资源冲突，造成释放后读取、消息乱码、oops 或 KASAN UAF 报告。修复改为在持锁状态下插入资源并输出诊断，再释放锁。",
+            "key_points": [
+                "devm_request_resource() 调用 request_resource_conflict() 后，在锁外使用冲突资源指针格式化 dev_err，产生竞态窗口。",
+                "冲突资源所有者可并发执行 release_resource() 并 kfree，导致 use-after-free 读取。",
+                "用户态可通过写 bind/unbind 文件触发，例如两个 PCI host bridge 窗口重叠或驱动程序声明重叠资源。",
+                "修复方法：持有 resource_lock 期间使用 __request_resource() 插入并打印诊断信息，然后再释放锁。",
+                "该漏洞主要影响 Linux 内核通用资源管理代码，不仅仅限于 RISC-V。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "devm_request_resource() 原有流程：调用 request_resource_conflict()，该函数在 resource_lock 下尝试插入新资源，若冲突则返回冲突资源指针并释放锁。之后 devm_request_resource() 用 conflict->name 和 %pR 格式化 dev_err 错误消息，此时冲突资源已不受锁保护。另一个 CPU 可能正在执行 devres_release_all() -> devm_resource_release() -> release_resource()，并最终 put_device()/kfree 释放该 resource 对象，导致 slab use-after-free 读取。典型路径包括 drivers/pci/bus.c 的 devm_request_pci_bus_resources()，在 host bridge probe 时申请窗口资源，窗口为嵌入 resource_entry 的 resource，释放时会调用 pci_free_resource_list()。触发条件是两个设备声明重叠区域且并发 bind/unbind。修复后，devm_request_resource() 在持锁状态下直接调用 __request_resource() 进行插入，并在锁内完成冲突诊断打印，返回值和 devres 处理保持不变。该问题可在 x86_64 和 RISC-V 上构建，并通过 resource KUnit 测试。",
+            "classification_timestamp": "2026-12-04T02:29:19.475069"
+        },
+        {
+            "cve_id": "CVE-2026-142919",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核的 RISC-V 设备树配置中，SpacemiT K3 CoM260 平台的 dldo4 稳压器虽被标记为启动时开启，但缺少消费者节点，导致内核在未使用稳压器清理阶段将其关闭。启用 PCIe4 RC 并连接 RTL8852BE 模块后，会引发 CPU 硬锁死，修复方法是在设备树中保持 dldo4 常开。",
+            "key_points": [
+                "dldo4 在 P1 PMIC 上被标记为 regulator-boot-on，但设备树中无 consumer，内核将其作为未使用稳压器关闭。",
+                "在 SpacemiT K3 CoM260 开发套件上启用 pcie4_rc 并插入 RTL8852BE M.2 E-key 模块时，关闭 dldo4 会导致 CPU hard lock/soft lockup。",
+                "修复方式是在设备树中为 dldo4 添加保持开启属性（如 regulator-always-on），防止内核关闭该电源轨。",
+                "该问题属于 RISC-V 平台设备树配置错误，主要影响系统可用性。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "该问题位于 Linux 内核源码中 SpacemiT K3 平台的 RISC-V 设备树文件（如 arch/riscv/boot/dts/spacemit/ 下相关 dts/dtsi）。dldo4 是 P1 PMIC 的一个 LDO 输出，设备树中设置了 regulator-boot-on，表示固件已开启该电源轨，但未通过 consumer 引用它。内核 regulator core 在 unused-regulator cleanup 阶段会关闭没有消费者的 regulator，即使其被标记为 boot-on。对于 K3 CoM260 Dev Kit，当启用 pcie4_rc 并将随板 RTL8852BE 模块连接至 M.2 E-key 插槽时，该电源轨可能为 PCIe/WiFi 相关电路供电；关闭后会导致 CPU 硬锁死，内核日志显示 dldo4 disabling 后出现 watchdog hard/soft lockup，epc 指向 smp_call_function_many_cond。补丁通过在设备树中把 dldo4 设置为保持开启（例如添加 regulator-always-on 或正确描述 consumer），避免其被关闭，从而消除崩溃。",
+            "classification_timestamp": "2026-12-04T02:29:47.906706"
         }
     ]
 }
