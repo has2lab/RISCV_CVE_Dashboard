@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 187,
-        "classification_date": "2026-12-04T02:29:48.906897",
+        "total_cves": 191,
+        "classification_date": "2026-12-08T12:20:09.490583",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 187,
-        "successful": 187,
+        "total_processed": 191,
+        "successful": 191,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 130,
+            "Linux Kernel": 134,
             "Simulator": 8,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -33041,6 +33041,785 @@
                 }
             },
             "classification_timestamp": "2026-12-04T02:29:47.906706"
+        },
+        {
+            "cve_id": "CVE-2026-143546",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 RISC-V 架构的早期启动流程中：early_init_fdt_scan_reserved_mem() 在扫描 /reserved-memory 时会从 memblock 分配内存，而 RISC-V 此前在扫描完成后才保留 DTB，导致 memblock 可能把 DTB 占用的内存分配出去并破坏正在解析的设备树。修复将 DTB 保留操作提前到扫描之前，避免 memblock 从 DTB 区域分配内存。",
+            "key_points": [
+                "early_init_fdt_scan_reserved_mem() 在解析 /reserved-memory 时通过 memblock 分配 reserved_mem 数组和动态保留区域。",
+                "RISC-V 上 DTB 原先在 reserved memory 扫描之后才被保留，因此 memblock 可能在 DTB 解析期间分配其占用的内存。",
+                "补丁将 DTB 的 memblock 保留提前到 early_init_fdt_scan_reserved_mem() 之前，消除该分配窗口。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在 RISC-V 内核启动过程中，early_init_fdt_scan_reserved_mem() 会解析设备树中的 /reserved-memory 节点，并为 reserved_mem 数组以及动态放置的保留区域调用 memblock 分配器。由于 RISC-V 此前只在 early_init_fdt_scan_reserved_mem() 执行之后才调用 early_init_fdt_reserve_self() 保留 DTB 所在内存，memblock 在扫描期间仍认为 DTB 占用的物理内存可用，可能将这部分内存分配给 reserved_mem 数组或其他动态区域，从而在设备树仍被解析时覆盖其内容。攻击者若能影响 DTB 内容或内存布局，可能触发错误的内存保留、内核数据损坏或启动失败。修复方式是在扫描 reserved memory 之前先保留 DTB 区域，使 memblock 不再从该区域分配。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-143546",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-03T03:10:28.382Z",
+                    "datePublished": "2026-12-07T01:28:00.361Z",
+                    "dateUpdated": "2026-12-07T12:30:25.090Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-07T12:30:25.090Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: mm: reserve the DTB before scanning reserved memory\n\nearly_init_fdt_scan_reserved_mem() allocates memory from memblock while\nit scans /reserved-memory: the reserved_mem array, and the regions that\nare placed dynamically by size. On RISC-V the DTB was only reserved\nafter that scan, so memblock could hand out the memory the DTB occupies\nwhile the DTB was still being parsed.\n\nReserve the DTB before the scan, so that memblock never allocates from\nit."
+                            }
+                        ],
+                        "metrics": [
+                            {
+                                "cvssV3_1": {
+                                    "version": "3.1",
+                                    "vectorString": "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:L/I:L/A:H",
+                                    "baseScore": 7.3,
+                                    "baseSeverity": "HIGH"
+                                },
+                                "scenarios": [
+                                    {
+                                        "lang": "en",
+                                        "value": "AV:L - The DTB physical address is the a1 value _start passes to setup_vm(), and setup_arch() reaches the bug through paging_init()->setup_bootmem(), which calls early_init_fdt_scan_reserved_mem() before memblock_reserve(dtb_early_pa, fdt_totalsize(dtb_early_va)).\nAC:L - A /reserved-memory node with a size property and no reg makes __reserved_mem_alloc_size() call memblock_phys_alloc_range() while dtb_early_pa is still free. Default top-down allocation, or an alloc-ranges window covering dtb_early_pa, returns those pages on every such boot with no race.\nPR:N - setup_bootmem() runs from paging_init() inside setup_arch() before any process exists, and the size and alloc-ranges values are taken from the boot DTB. This __init path has no capable() check and is not reachable from a user namespace.\nUI:N - head.S loads the firmware DTB into a1 and calls setup_vm(); setup_arch() scans it during boot with no mount, open, or other action by a user.\nS:U - memblock_phys_alloc_range() returns the pages of this kernel's FDT at dtb_early_pa, which populate_properties() still points pp->value and pp->name into. The alias stays inside the host kernel's own security authority.\nC:L - Reads of those pp->value bytes, through sysfs OF properties and later walks of initial_boot_params, return the bytes the reserved-region consumer stored in the fdt_totalsize() window.\nI:L - The consumer of the region early_init_dt_alloc_reserved_memory_arch() allocated stores into that same window, including memset() in __dma_alloc_from_coherent() and swiotlb_init_io_tlb_pool(), overwriting the live OF property bytes in place.\nA:H - Those stores run while initial_boot_params and the unflattened pp->name and pp->value pointers still reference the blob, so wiping the FDT header and property strings when the reserved pool is initialized oopses or aborts boot."
+                                    }
+                                ]
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/mm/init.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "ef69d2559fe91f23d27a3d6fd640b5641787d22e",
+                                        "lessThan": "e846646f400ad0abac4232cca5c8812db8d020f6",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "ef69d2559fe91f23d27a3d6fd640b5641787d22e",
+                                        "lessThan": "7ef9a99128e820bfb525e94109d6bdb785d9506c",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "ef69d2559fe91f23d27a3d6fd640b5641787d22e",
+                                        "lessThan": "fc91dacd0c2b4f9ca7e0ce30016f5aee6256cba5",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "bbf94b04215517c681b3df7c7a8ab48cbb2540a1",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "ed96b3143540966e1a730b2583f58779b2dbdbe3",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "cd692130ac10f3473f4016f53cf0e2366c9cd764",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "5.15.110",
+                                        "lessThan": "5.16",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.27",
+                                        "lessThan": "6.2",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.2.14",
+                                        "lessThan": "6.3",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/mm/init.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.3",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.3",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.67",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.8",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.3",
+                                                "versionEndExcluding": "6.18.67"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.3",
+                                                "versionEndExcluding": "7.3.8"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.3",
+                                                "versionEndExcluding": "7.4-rc4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.15.110"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.1.27"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.2.14"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/e846646f400ad0abac4232cca5c8812db8d020f6"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/7ef9a99128e820bfb525e94109d6bdb785d9506c"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/fc91dacd0c2b4f9ca7e0ce30016f5aee6256cba5"
+                            }
+                        ],
+                        "title": "riscv: mm: reserve the DTB before scanning reserved memory",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-08T12:18:17.125355"
+        },
+        {
+            "cve_id": "CVE-2026-143619",
+            "category": "Linux Kernel",
+            "summary": "Linux内核BPF uprobe程序可写入struct pt_regs的任意字段，绕过ptrace对寄存器的白名单限制。在RISC-V上设置sstatus.SPP可导致返回用户态时进入监管模式，在x86-64上写入内核选择子可返回ring 0，构成权限提升风险。修复通过arch_uprobe_regs_writable()限制可写寄存器。",
+            "key_points": [
+                "漏洞位于Linux内核BPF verifier：uprobe程序对ctx（struct pt_regs）的写入未受与ptrace相同的寄存器限制。",
+                "RISC-V架构下可写pt_regs.status中的sstatus.SPP，使ret_from_exception返回用户代码时处于supervisor模式。",
+                "x86-64架构下可写cs/ss/flags，写入内核段选择子可使iretq返回ring 0；arm64的pstate也存在越权修改风险。",
+                "修复新增arch_uprobe_regs_writable()架构级白名单，拒绝写入非ptrace可写字段；无白名单的架构默认禁止uprobe ctx写入。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞源于commit 7384893d970e允许uprobe程序修改上下文寄存器，但BPF verifier未限制可写字段。ptrace通过regset和valid_user_regs等机制保护非普通用户寄存器，而BPF可写status/pstate/cs/ss/flags等敏感字段。RISC-V上status寄存器中的sstatus.SPP控制异常返回后的特权级，置位后ret_from_exception返回用户代码时会进入supervisor模式，导致用户态代码以内核特权执行。x86-64上写入内核代码段选择子到cs可使iretq返回ring 0；arm64上pstate可被直接写入SPSR。修复为新增arch_uprobe_regs_writable()，在kprobe_prog_is_valid_access()中按架构白名单拒绝写入：arm64允许x0-x30/sp/pc，RISC-V允许epc、ra-t6，x86-64允许r15-di/ip/sp，默认禁止写入。读取ctx不受影响，未提供白名单的架构和32位x86将失去uprobe ctx写入能力。该漏洞可导致从用户态到内核态的权限提升，但利用前提是能够加载并附加uprobe BPF程序。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-143619",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-03T03:10:28.386Z",
+                    "datePublished": "2026-12-07T01:36:43.453Z",
+                    "dateUpdated": "2026-12-07T01:36:43.453Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-07T01:36:43.453Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nbpf: Restrict uprobe ctx writes to the registers ptrace can set\n\nSince commit 7384893d970e (\"bpf: Allow uprobe program to change context\nregisters\") a uprobe program can write any field of struct pt_regs.\nSome of those fields are not plain user registers. The exit to user\nspace loads them into the CPU:\n\n  arch    field   exit path                        ptrace\n  ------  ------  -------------------------------  ------------------\n  riscv   status  csrw CSR_STATUS, a0              not in the regset\n  arm64   pstate  msr spsr_el1, x22                valid_user_regs()\n  x86-64  cs, ss  (cs & 3) == 0: iretq to ring 0   set_segment_reg()\n  x86-64  flags   iretq loads IF and IOPL          set_flags()\n\nOn riscv a program that sets sstatus.SPP in pt_regs.status makes\nret_from_exception return to user code in supervisor mode. On x86-64 a\nprogram that writes a kernel selector to cs makes iretq return to\nring 0.\nptrace guards these fields, but the bpf verifier does not.\n\nAdd arch_uprobe_regs_writable(). Each arch lists the registers that\nptrace can set to any value, and kprobe_prog_is_valid_access() rejects\nwrites to any other offset when the program is loaded:\n\n  arm64:   x0 to x30, sp, pc\n  riscv:   epc, ra to t6\n  x86-64:  r15 to di, ip, sp\n\nThe default is no writes, so arches without a list (and 32-bit x86)\nlose ctx writes for uprobe programs. Reads are not affected.\n\nflags on x86-64 and pstate on arm64 become read-only, including the\ncondition bits that ptrace would let a debugger change. orig_ax is\nread-only too.\n\nKprobe programs that write ctx were already rejected when they were\nattached. Those that write one of these fields now fail to load."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/kernel/probes/uprobes.c",
+                                    "arch/riscv/kernel/probes/uprobes.c",
+                                    "arch/x86/kernel/uprobes.c",
+                                    "include/linux/uprobes.h",
+                                    "kernel/events/uprobes.c",
+                                    "kernel/trace/bpf_trace.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "7384893d970ea114952aef54ad7e3d7d2ca82d4f",
+                                        "lessThan": "7953214d0b7a73fd421e12030659004df0768407",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "7384893d970ea114952aef54ad7e3d7d2ca82d4f",
+                                        "lessThan": "d4fef96cc2e0ec721ee72727044c38fb0fa0be11",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "7384893d970ea114952aef54ad7e3d7d2ca82d4f",
+                                        "lessThan": "ca44731a7009da1dbcdf1979438d1985d93331d1",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/arm64/kernel/probes/uprobes.c",
+                                    "arch/riscv/kernel/probes/uprobes.c",
+                                    "arch/x86/kernel/uprobes.c",
+                                    "include/linux/uprobes.h",
+                                    "kernel/events/uprobes.c",
+                                    "kernel/trace/bpf_trace.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.18",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.18",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.67",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.8",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.18",
+                                                "versionEndExcluding": "6.18.67"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.18",
+                                                "versionEndExcluding": "7.3.8"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.18",
+                                                "versionEndExcluding": "7.4-rc4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/7953214d0b7a73fd421e12030659004df0768407"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/d4fef96cc2e0ec721ee72727044c38fb0fa0be11"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/ca44731a7009da1dbcdf1979438d1985d93331d1"
+                            }
+                        ],
+                        "title": "bpf: Restrict uprobe ctx writes to the registers ptrace can set",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-08T12:18:59.760184"
+        },
+        {
+            "cve_id": "CVE-2026-143547",
+            "category": "Linux Kernel",
+            "summary": "Linux 内核 RISC-V 上下文切换代码存在 SR_SUM 位泄漏漏洞。__switch_to() 使用 csrs 恢复 next 的 SR_SUM，但 csrs 只能置位无法清零，导致 prev 的 SR_SUM=1 泄漏到 next，使其在内核态意外拥有用户内存访问权限。修复改为使用 csrrc 先保存并清除当前 SR_SUM，再恢复 next 的保存值。",
+            "key_points": [
+                "__switch_to() 使用 csrs 恢复 next 的 SR_SUM 位，但 csrs 只能置位，无法清除已置位的 SR_SUM。",
+                "当 prev 进程的 SR_SUM=1 且 next 进程保存的 SR_SUM=0 时，切换后 next 仍会带着 SR_SUM=1 运行，导致 S 模式意外可访问用户内存。",
+                "修复方法使用 csrrc 先保存 prev 的 sstatus 并清除当前 CSR 中的 SR_SUM，再恢复 next 保存的 SR_SUM 状态，阻断泄漏。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "RISC-V 的 sstatus.SR_SUM 位控制 S 模式是否允许访问 U 模式内存；内核通常只在 copy_to/from_user 等受控路径中临时置位。__switch_to() 原先用 csrs 根据 next 的保存状态恢复 SR_SUM，但 csrs 是按位或/置位语义，无法清除 prev 遗留的 SR_SUM。因此若 prev 在切换时 SR_SUM=1，而 next 保存的 SR_SUM=0，next 的内核态会继续以 SR_SUM=1 运行，破坏预期的用户内存访问限制，可能导致内核意外访问用户地址或削弱相关防护。补丁改用 csrrc 读取并清除当前 SR_SUM，再恢复 next 的 SR_SUM，保证 prev 状态被保存且不向 next 泄漏。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-143547",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-03T03:10:28.382Z",
+                    "datePublished": "2026-12-07T01:28:01.294Z",
+                    "dateUpdated": "2026-12-07T01:34:18.786Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-07T01:34:18.786Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: Fix SR_SUM leakage across context switches\n\n__switch_to() saves the sstatus value of prev and restores the SR_SUM bit\nof next with csrs. However, csrs only sets bits. If prev has SR_SUM set\nand next has SR_SUM clear in its saved state, the old SR_SUM bit remains\nset in sstatus.\n\nThis lets next run with user memory access enabled even though its saved\nSR_SUM state is clear.\n\nUse csrrc to save the sstatus value of prev and clear SR_SUM from the\nlive CSR before restoring the saved SR_SUM state of next. This keeps\nprev's SR_SUM state intact, while preventing it from leaking to next."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/entry.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "9e7005c3638134df5b7df467c1d884a2482c77cb",
+                                        "lessThan": "cdd84de374d5c0221ab69a2b62a98aab0d5b9d90",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "788aa64c01f1262310b4c1fb827a36df170d86ea",
+                                        "lessThan": "430e38219f07d10039fcc0c6bdeae1c67120a32f",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "788aa64c01f1262310b4c1fb827a36df170d86ea",
+                                        "lessThan": "0eb9192a7e6a139702bac35d6857ccf1f626629c",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "788aa64c01f1262310b4c1fb827a36df170d86ea",
+                                        "lessThan": "807b09be9c8f234ce758bcf43101f34e0a036b83",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "c75dc906eef2a31c18318236f1047c6e0ef4e9dd",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "1b63cdc0d63ae33522b4714642fbefa298acc274",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "69ea599a8dab93a620c92c255be4239a06290a77",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "6.12.114",
+                                        "lessThan": "6.12.121",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.191",
+                                        "lessThan": "6.2",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.6.160",
+                                        "lessThan": "6.7",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.15.5",
+                                        "lessThan": "6.16",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/entry.S"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.16",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.16",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.121",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.67",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.8",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.12.114",
+                                                "versionEndExcluding": "6.12.121"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.16",
+                                                "versionEndExcluding": "6.18.67"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.16",
+                                                "versionEndExcluding": "7.3.8"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.16",
+                                                "versionEndExcluding": "7.4-rc4"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.1.191"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.6.160"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "6.15.5"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/cdd84de374d5c0221ab69a2b62a98aab0d5b9d90"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/430e38219f07d10039fcc0c6bdeae1c67120a32f"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/0eb9192a7e6a139702bac35d6857ccf1f626629c"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/807b09be9c8f234ce758bcf43101f34e0a036b83"
+                            }
+                        ],
+                        "title": "riscv: Fix SR_SUM leakage across context switches",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-08T12:19:35.937004"
+        },
+        {
+            "cve_id": "CVE-2026-143545",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V信号处理路径中，__fstate_clean()对regs->status的读-改-写操作未关闭抢占，可能在信号传递/返回期间与调度器修改VS位发生竞争，导致向量状态异常破坏。补丁通过在fstate_save/restore等路径添加preempt_disable/enable保护该RMW，并在riscv_v_vstate_restore中增加preemptible检查。",
+            "key_points": [
+                "__fstate_clean()对task_pt_regs(current)->status执行非原子读-改-写以清除FS位，但调用路径fstate_save/fstate_restore在信号传递和sigreturn期间未关闭抢占/中断。",
+                "若RMW在加载与存储之间被抢占，__switch_to_vector()会调用riscv_v_vstate_set_restore()修改同一status的VS位；任务恢复后用旧值覆盖，导致VS=DIRTY与TIF_RISCV_V_DEFER_RESTORE同时存在，破坏向量状态。",
+                "修复在fstate_save/fstate_restore/fstate_off及sigreturn路径的riscv_v_vstate_set_restore调用处添加preempt_disable/enable保护，新增fstate_{save,restore}_preempt_off()，并在riscv_v_vstate_restore()中添加WARN_ON_ONCE(preemptible())以捕获未保护调用。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞属于RISC-V架构Linux内核中的并发竞争条件。__fstate_clean()对regs->status进行非原子RMW，位于信号处理（setup_rt_frame->fstate_save）和信号返回（restore_fp_state->fstate_restore）路径，未禁用抢占。同一status字段的VS位由调度路径的riscv_v_vstate_set_restore()修改；若RMW被抢占，恢复执行后的存储会覆盖调度器对VS位的更新，形成VS=DIRTY且TIF_RISCV_V_DEFER_RESTORE置位的非法组合，导致用户进程向量寄存器状态损坏或泄露风险。补丁通过preempt_disable/enable保护相关RMW，并提供适用于已禁用抢占上下文的新辅助函数，同时在riscv_v_vstate_restore()中加入preemptible()断言。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-143545",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-03T03:10:28.382Z",
+                    "datePublished": "2026-12-07T01:27:59.363Z",
+                    "dateUpdated": "2026-12-07T01:34:14.858Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-07T01:34:14.858Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: signal: protect regs->status RMW from concurrent preemption\n\n__fstate_clean() performs a non-atomic read-modify-write (RMW) on\ntask_pt_regs(current)->status to clear the FS bits. This RMW is\nunprotected - it runs with preemption enabled and IRQs on during\nsignal delivery (setup_rt_frame -> fstate_save) and sigreturn\n(restore_fp_state -> fstate_restore).\n\nIf a reschedule IPI or timer interrupt triggers preemption between\nthe load and store of this RMW, __switch_to_vector() calls\nriscv_v_vstate_set_restore() which modifies the VS bits of the\nsame regs->status. When the preempted task resumes, it stores back\nthe stale value captured before preemption, overwriting the VS\nupdate and restoring VS=DIRTY while TIF_RISCV_V_DEFER_RESTORE\nremains set - a combination that should never occur and leads to\nvector state corruption.\n\nThe race window:\n\n  __fstate_clean (signal path)      set_restore (schedule path)\n  -----------------------------     -----------------------------\n  ld  a0, regs->status  // VS=DIRTY, FS=DIRTY\n                                     <- preempted (reschedule IPI)\n                                     regs->status VS = INITIAL\n                                     set TIF_RISCV_V_DEFER_RESTORE\n                                     <- resumed\n  andi a0, ~FS\n  ori  a0, FS_CLEAN     // stale a0 still has VS=DIRTY\n  sd   a0, regs->status // overwrites VS=INITIAL with VS=DIRTY\n  -> result: VS=DIRTY + DEFER -> ANOMALY\n\nFix by adding preempt_disable/enable in fstate_save() and\nfstate_restore(), which covers the RMW in __fstate_clean(), and\naround the RMW in fstate_off(). Add fstate_{save,restore}_preempt_off()\nfor code that already runs with preemption disabled (the scheduler and\nkernel_mode_fpu).\n\nriscv_v_vstate_set_restore() has the identical hazard: it is called\nfrom __restore_v_state() (sigreturn path) with preemption enabled, and\nit can race the same way against the scheduler's own call to\nriscv_v_vstate_set_restore() for the same task in __switch_to_vector().\nWrap that call site with preempt_disable/enable as well.\n\nAdd WARN_ON_ONCE(preemptible()) to riscv_v_vstate_restore()\nto catch any future unprotected callers at development time."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/include/asm/switch_to.h",
+                                    "arch/riscv/include/asm/vector.h",
+                                    "arch/riscv/kernel/kernel_mode_fpu.c",
+                                    "arch/riscv/kernel/signal.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2",
+                                        "lessThan": "f80542af3e1a57b4ce60c80ebbc7394d06e4c55e",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2",
+                                        "lessThan": "893dcade95f99e0b777d4cf787307636f2a735d6",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "1da177e4c3f41524e886b7f1b8a0c1fc7321cac2",
+                                        "lessThan": "018fe0700c569b50465b27d68deee7e9157e8e5f",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "6.18.67",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "7.3.8",
+                                        "status": "affected",
+                                        "versionType": "semver"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/include/asm/switch_to.h",
+                                    "arch/riscv/include/asm/vector.h",
+                                    "arch/riscv/kernel/kernel_mode_fpu.c",
+                                    "arch/riscv/kernel/signal.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "6.18.67",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.8",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionEndExcluding": "6.18.67"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionEndExcluding": "7.3.8"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionEndExcluding": "7.4-rc4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/f80542af3e1a57b4ce60c80ebbc7394d06e4c55e"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/893dcade95f99e0b777d4cf787307636f2a735d6"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/018fe0700c569b50465b27d68deee7e9157e8e5f"
+                            }
+                        ],
+                        "title": "riscv: signal: protect regs->status RMW from concurrent preemption",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-08T12:20:08.490426"
         }
     ]
 }

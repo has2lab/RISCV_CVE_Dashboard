@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 187,
-        "classification_date": "2026-12-04T02:29:48.906897",
+        "total_cves": 191,
+        "classification_date": "2026-12-08T12:20:09.490583",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 187,
-        "successful": 187,
+        "total_processed": 191,
+        "successful": 191,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 130,
+            "Linux Kernel": 134,
             "Simulator": 8,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -2506,6 +2506,59 @@
             "severity_assessment": "Medium",
             "technical_details": "该问题位于 Linux 内核源码中 SpacemiT K3 平台的 RISC-V 设备树文件（如 arch/riscv/boot/dts/spacemit/ 下相关 dts/dtsi）。dldo4 是 P1 PMIC 的一个 LDO 输出，设备树中设置了 regulator-boot-on，表示固件已开启该电源轨，但未通过 consumer 引用它。内核 regulator core 在 unused-regulator cleanup 阶段会关闭没有消费者的 regulator，即使其被标记为 boot-on。对于 K3 CoM260 Dev Kit，当启用 pcie4_rc 并将随板 RTL8852BE 模块连接至 M.2 E-key 插槽时，该电源轨可能为 PCIe/WiFi 相关电路供电；关闭后会导致 CPU 硬锁死，内核日志显示 dldo4 disabling 后出现 watchdog hard/soft lockup，epc 指向 smp_call_function_many_cond。补丁通过在设备树中把 dldo4 设置为保持开启（例如添加 regulator-always-on 或正确描述 consumer），避免其被关闭，从而消除崩溃。",
             "classification_timestamp": "2026-12-04T02:29:47.906706"
+        },
+        {
+            "cve_id": "CVE-2026-143546",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 RISC-V 架构的早期启动流程中：early_init_fdt_scan_reserved_mem() 在扫描 /reserved-memory 时会从 memblock 分配内存，而 RISC-V 此前在扫描完成后才保留 DTB，导致 memblock 可能把 DTB 占用的内存分配出去并破坏正在解析的设备树。修复将 DTB 保留操作提前到扫描之前，避免 memblock 从 DTB 区域分配内存。",
+            "key_points": [
+                "early_init_fdt_scan_reserved_mem() 在解析 /reserved-memory 时通过 memblock 分配 reserved_mem 数组和动态保留区域。",
+                "RISC-V 上 DTB 原先在 reserved memory 扫描之后才被保留，因此 memblock 可能在 DTB 解析期间分配其占用的内存。",
+                "补丁将 DTB 的 memblock 保留提前到 early_init_fdt_scan_reserved_mem() 之前，消除该分配窗口。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在 RISC-V 内核启动过程中，early_init_fdt_scan_reserved_mem() 会解析设备树中的 /reserved-memory 节点，并为 reserved_mem 数组以及动态放置的保留区域调用 memblock 分配器。由于 RISC-V 此前只在 early_init_fdt_scan_reserved_mem() 执行之后才调用 early_init_fdt_reserve_self() 保留 DTB 所在内存，memblock 在扫描期间仍认为 DTB 占用的物理内存可用，可能将这部分内存分配给 reserved_mem 数组或其他动态区域，从而在设备树仍被解析时覆盖其内容。攻击者若能影响 DTB 内容或内存布局，可能触发错误的内存保留、内核数据损坏或启动失败。修复方式是在扫描 reserved memory 之前先保留 DTB 区域，使 memblock 不再从该区域分配。",
+            "classification_timestamp": "2026-12-08T12:18:17.125355"
+        },
+        {
+            "cve_id": "CVE-2026-143619",
+            "category": "Linux Kernel",
+            "summary": "Linux内核BPF uprobe程序可写入struct pt_regs的任意字段，绕过ptrace对寄存器的白名单限制。在RISC-V上设置sstatus.SPP可导致返回用户态时进入监管模式，在x86-64上写入内核选择子可返回ring 0，构成权限提升风险。修复通过arch_uprobe_regs_writable()限制可写寄存器。",
+            "key_points": [
+                "漏洞位于Linux内核BPF verifier：uprobe程序对ctx（struct pt_regs）的写入未受与ptrace相同的寄存器限制。",
+                "RISC-V架构下可写pt_regs.status中的sstatus.SPP，使ret_from_exception返回用户代码时处于supervisor模式。",
+                "x86-64架构下可写cs/ss/flags，写入内核段选择子可使iretq返回ring 0；arm64的pstate也存在越权修改风险。",
+                "修复新增arch_uprobe_regs_writable()架构级白名单，拒绝写入非ptrace可写字段；无白名单的架构默认禁止uprobe ctx写入。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞源于commit 7384893d970e允许uprobe程序修改上下文寄存器，但BPF verifier未限制可写字段。ptrace通过regset和valid_user_regs等机制保护非普通用户寄存器，而BPF可写status/pstate/cs/ss/flags等敏感字段。RISC-V上status寄存器中的sstatus.SPP控制异常返回后的特权级，置位后ret_from_exception返回用户代码时会进入supervisor模式，导致用户态代码以内核特权执行。x86-64上写入内核代码段选择子到cs可使iretq返回ring 0；arm64上pstate可被直接写入SPSR。修复为新增arch_uprobe_regs_writable()，在kprobe_prog_is_valid_access()中按架构白名单拒绝写入：arm64允许x0-x30/sp/pc，RISC-V允许epc、ra-t6，x86-64允许r15-di/ip/sp，默认禁止写入。读取ctx不受影响，未提供白名单的架构和32位x86将失去uprobe ctx写入能力。该漏洞可导致从用户态到内核态的权限提升，但利用前提是能够加载并附加uprobe BPF程序。",
+            "classification_timestamp": "2026-12-08T12:18:59.760184"
+        },
+        {
+            "cve_id": "CVE-2026-143547",
+            "category": "Linux Kernel",
+            "summary": "Linux 内核 RISC-V 上下文切换代码存在 SR_SUM 位泄漏漏洞。__switch_to() 使用 csrs 恢复 next 的 SR_SUM，但 csrs 只能置位无法清零，导致 prev 的 SR_SUM=1 泄漏到 next，使其在内核态意外拥有用户内存访问权限。修复改为使用 csrrc 先保存并清除当前 SR_SUM，再恢复 next 的保存值。",
+            "key_points": [
+                "__switch_to() 使用 csrs 恢复 next 的 SR_SUM 位，但 csrs 只能置位，无法清除已置位的 SR_SUM。",
+                "当 prev 进程的 SR_SUM=1 且 next 进程保存的 SR_SUM=0 时，切换后 next 仍会带着 SR_SUM=1 运行，导致 S 模式意外可访问用户内存。",
+                "修复方法使用 csrrc 先保存 prev 的 sstatus 并清除当前 CSR 中的 SR_SUM，再恢复 next 保存的 SR_SUM 状态，阻断泄漏。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "RISC-V 的 sstatus.SR_SUM 位控制 S 模式是否允许访问 U 模式内存；内核通常只在 copy_to/from_user 等受控路径中临时置位。__switch_to() 原先用 csrs 根据 next 的保存状态恢复 SR_SUM，但 csrs 是按位或/置位语义，无法清除 prev 遗留的 SR_SUM。因此若 prev 在切换时 SR_SUM=1，而 next 保存的 SR_SUM=0，next 的内核态会继续以 SR_SUM=1 运行，破坏预期的用户内存访问限制，可能导致内核意外访问用户地址或削弱相关防护。补丁改用 csrrc 读取并清除当前 SR_SUM，再恢复 next 的 SR_SUM，保证 prev 状态被保存且不向 next 泄漏。",
+            "classification_timestamp": "2026-12-08T12:19:35.937004"
+        },
+        {
+            "cve_id": "CVE-2026-143545",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V信号处理路径中，__fstate_clean()对regs->status的读-改-写操作未关闭抢占，可能在信号传递/返回期间与调度器修改VS位发生竞争，导致向量状态异常破坏。补丁通过在fstate_save/restore等路径添加preempt_disable/enable保护该RMW，并在riscv_v_vstate_restore中增加preemptible检查。",
+            "key_points": [
+                "__fstate_clean()对task_pt_regs(current)->status执行非原子读-改-写以清除FS位，但调用路径fstate_save/fstate_restore在信号传递和sigreturn期间未关闭抢占/中断。",
+                "若RMW在加载与存储之间被抢占，__switch_to_vector()会调用riscv_v_vstate_set_restore()修改同一status的VS位；任务恢复后用旧值覆盖，导致VS=DIRTY与TIF_RISCV_V_DEFER_RESTORE同时存在，破坏向量状态。",
+                "修复在fstate_save/fstate_restore/fstate_off及sigreturn路径的riscv_v_vstate_set_restore调用处添加preempt_disable/enable保护，新增fstate_{save,restore}_preempt_off()，并在riscv_v_vstate_restore()中添加WARN_ON_ONCE(preemptible())以捕获未保护调用。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "该漏洞属于RISC-V架构Linux内核中的并发竞争条件。__fstate_clean()对regs->status进行非原子RMW，位于信号处理（setup_rt_frame->fstate_save）和信号返回（restore_fp_state->fstate_restore）路径，未禁用抢占。同一status字段的VS位由调度路径的riscv_v_vstate_set_restore()修改；若RMW被抢占，恢复执行后的存储会覆盖调度器对VS位的更新，形成VS=DIRTY且TIF_RISCV_V_DEFER_RESTORE置位的非法组合，导致用户进程向量寄存器状态损坏或泄露风险。补丁通过preempt_disable/enable保护相关RMW，并提供适用于已禁用抢占上下文的新辅助函数，同时在riscv_v_vstate_restore()中加入preemptible()断言。",
+            "classification_timestamp": "2026-12-08T12:20:08.490426"
         }
     ]
 }
