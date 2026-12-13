@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 191,
-        "classification_date": "2026-12-08T12:20:09.490583",
+        "total_cves": 192,
+        "classification_date": "2026-12-13T14:56:22.876271",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,15 +16,15 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 191,
-        "successful": 191,
+        "total_processed": 192,
+        "successful": 192,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
             "Linux Kernel": 134,
-            "Simulator": 8,
+            "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
             "Other": 4,
@@ -2559,6 +2559,19 @@
             "severity_assessment": "High",
             "technical_details": "该漏洞属于RISC-V架构Linux内核中的并发竞争条件。__fstate_clean()对regs->status进行非原子RMW，位于信号处理（setup_rt_frame->fstate_save）和信号返回（restore_fp_state->fstate_restore）路径，未禁用抢占。同一status字段的VS位由调度路径的riscv_v_vstate_set_restore()修改；若RMW被抢占，恢复执行后的存储会覆盖调度器对VS位的更新，形成VS=DIRTY且TIF_RISCV_V_DEFER_RESTORE置位的非法组合，导致用户进程向量寄存器状态损坏或泄露风险。补丁通过preempt_disable/enable保护相关RMW，并提供适用于已禁用抢占上下文的新辅助函数，同时在riscv_v_vstate_restore()中加入preemptible()断言。",
             "classification_timestamp": "2026-12-08T12:20:08.490426"
+        },
+        {
+            "cve_id": "CVE-2026-41440",
+            "category": "Simulator",
+            "summary": "QEMU 的 UEFI 变量服务认证路径存在未对齐指针强制转换问题。共享缓冲区指针在未保证对齐的情况下被转换为结构体指针，在 ARM 和 RISC-V 等架构上会触发 SIGBUS 导致 QEMU 进程崩溃。该问题影响 RHEL、OpenShift 等 Red Hat 产品。",
+            "key_points": [
+                "漏洞发生在 QEMU 的 UEFI 变量服务认证路径，未对齐的共享缓冲区指针被直接强制转换为结构体指针。",
+                "ARM 和 RISC-V 架构通常要求自然对齐，未对齐访问会触发 SIGBUS，导致 QEMU 崩溃或拒绝服务。",
+                "受影响产品包括 Red Hat Enterprise Linux 和 OpenShift；常见修复方式是使用 memcpy 替代直接解引用或显式对齐处理。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在 UEFI 变量服务认证处理中，QEMU 从共享缓冲区取指针并将其强制转换为类似 EFI_VARIABLE_AUTHENTICATION 的结构体。如果缓冲区基址或偏移未按结构体对齐（例如 8 或 16 字节）对齐，x86 通常可以容忍未对齐访问，但 ARM 和 RISC-V 在开启严格对齐检查时会抛出 SIGBUS。攻击者或恶意客户机可能通过构造特定 UEFI 变量认证请求触发该路径，造成 QEMU 进程异常退出。修复应避免直接对未对齐内存进行结构体解引用，改为 memcpy 到本地对齐结构体或先进行对齐校验。",
+            "classification_timestamp": "2026-12-13T14:56:21.876110"
         }
     ]
 }

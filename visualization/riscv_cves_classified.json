@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 191,
-        "classification_date": "2026-12-08T12:20:09.490583",
+        "total_cves": 192,
+        "classification_date": "2026-12-13T14:56:22.876271",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,15 +16,15 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 191,
-        "successful": 191,
+        "total_processed": 192,
+        "successful": 192,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
             "Linux Kernel": 134,
-            "Simulator": 8,
+            "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
             "Other": 4,
@@ -33820,6 +33820,250 @@
                 }
             },
             "classification_timestamp": "2026-12-08T12:20:08.490426"
+        },
+        {
+            "cve_id": "CVE-2026-41440",
+            "category": "Simulator",
+            "summary": "QEMU 的 UEFI 变量服务认证路径存在未对齐指针强制转换问题。共享缓冲区指针在未保证对齐的情况下被转换为结构体指针，在 ARM 和 RISC-V 等架构上会触发 SIGBUS 导致 QEMU 进程崩溃。该问题影响 RHEL、OpenShift 等 Red Hat 产品。",
+            "key_points": [
+                "漏洞发生在 QEMU 的 UEFI 变量服务认证路径，未对齐的共享缓冲区指针被直接强制转换为结构体指针。",
+                "ARM 和 RISC-V 架构通常要求自然对齐，未对齐访问会触发 SIGBUS，导致 QEMU 崩溃或拒绝服务。",
+                "受影响产品包括 Red Hat Enterprise Linux 和 OpenShift；常见修复方式是使用 memcpy 替代直接解引用或显式对齐处理。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在 UEFI 变量服务认证处理中，QEMU 从共享缓冲区取指针并将其强制转换为类似 EFI_VARIABLE_AUTHENTICATION 的结构体。如果缓冲区基址或偏移未按结构体对齐（例如 8 或 16 字节）对齐，x86 通常可以容忍未对齐访问，但 ARM 和 RISC-V 在开启严格对齐检查时会抛出 SIGBUS。攻击者或恶意客户机可能通过构造特定 UEFI 变量认证请求触发该路径，造成 QEMU 进程异常退出。修复应避免直接对未对齐内存进行结构体解引用，改为 memcpy 到本地对齐结构体或先进行对齐校验。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-41440",
+                    "assignerOrgId": "53f830b8-0a3f-465b-8143-3b8a9948e749",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "redhat",
+                    "dateReserved": "2026-04-20T15:35:44.118Z",
+                    "datePublished": "2026-12-12T05:05:49.354Z",
+                    "dateUpdated": "2026-12-12T05:05:49.354Z"
+                },
+                "containers": {
+                    "cna": {
+                        "title": "Qemu-kvm: uefi variable service misaligned pointer cast in authentication path",
+                        "metrics": [
+                            {
+                                "other": {
+                                    "content": {
+                                        "value": "Moderate",
+                                        "namespace": "https://access.redhat.com/security/updates/classification/"
+                                    },
+                                    "type": "Red Hat severity rating"
+                                }
+                            },
+                            {
+                                "cvssV3_1": {
+                                    "attackComplexity": "LOW",
+                                    "attackVector": "LOCAL",
+                                    "availabilityImpact": "LOW",
+                                    "baseScore": 3.8,
+                                    "baseSeverity": "LOW",
+                                    "confidentialityImpact": "NONE",
+                                    "integrityImpact": "NONE",
+                                    "privilegesRequired": "LOW",
+                                    "scope": "CHANGED",
+                                    "userInteraction": "NONE",
+                                    "vectorString": "CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:C/C:N/I:N/A:L",
+                                    "version": "3.1"
+                                },
+                                "format": "CVSS"
+                            }
+                        ],
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "A misaligned pointer cast was found in QEMU's UEFI variable service authentication path. A pointer from a shared buffer is cast to a struct without ensuring proper alignment, causing a SIGBUS crash on ARM and RISC-V architectures."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 10",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm",
+                                "defaultStatus": "affected",
+                                "cpes": [
+                                    "cpe:/o:redhat:enterprise_linux:10"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 6",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/o:redhat:rhel_els:6"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 7",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/o:redhat:rhel_els:7"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 7",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm-ma",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/o:redhat:rhel_els:7"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 8",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "virt-devel:rhel/qemu-kvm",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/o:redhat:enterprise_linux:8"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 8",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "virt:rhel/qemu-kvm",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/o:redhat:enterprise_linux:8"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux 9",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm",
+                                "defaultStatus": "affected",
+                                "cpes": [
+                                    "cpe:/o:redhat:enterprise_linux:9"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat Enterprise Linux for NVIDIA 26",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "qemu-kvm",
+                                "defaultStatus": "unknown",
+                                "cpes": [
+                                    "cpe:/a:redhat:enterprise_linux_nvidia:"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat OpenShift Container Platform 4",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "openshift/ose-rhel-coreos-8",
+                                "defaultStatus": "unaffected",
+                                "cpes": [
+                                    "cpe:/a:redhat:openshift:4"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat OpenShift Container Platform 4",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "openshift/ose-rhel-coreos-9",
+                                "defaultStatus": "affected",
+                                "cpes": [
+                                    "cpe:/a:redhat:openshift:4"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat OpenShift Container Platform 5",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "openshift/ose-rhel-coreos-10",
+                                "defaultStatus": "affected",
+                                "cpes": [
+                                    "cpe:/a:redhat:openshift:5"
+                                ]
+                            },
+                            {
+                                "vendor": "Red Hat",
+                                "product": "Red Hat OpenShift Container Platform 5",
+                                "collectionURL": "https://access.redhat.com/downloads/content/package-browser/",
+                                "packageName": "openshift/ose-rhel-coreos-9",
+                                "defaultStatus": "affected",
+                                "cpes": [
+                                    "cpe:/a:redhat:openshift:5"
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://access.redhat.com/security/cve/CVE-2026-41440",
+                                "tags": [
+                                    "vdb-entry",
+                                    "x_refsource_REDHAT"
+                                ]
+                            },
+                            {
+                                "url": "https://bugzilla.redhat.com/show_bug.cgi?id=2597115",
+                                "name": "RHBZ#2597115",
+                                "tags": [
+                                    "issue-tracking",
+                                    "x_refsource_REDHAT"
+                                ]
+                            }
+                        ],
+                        "datePublic": "2026-04-22T11:29:09.000Z",
+                        "problemTypes": [
+                            {
+                                "descriptions": [
+                                    {
+                                        "cweId": "CWE-704",
+                                        "description": "Incorrect Type Conversion or Cast",
+                                        "lang": "en",
+                                        "type": "CWE"
+                                    }
+                                ]
+                            }
+                        ],
+                        "x_redhatCweChain": "CWE-704: Incorrect Type Conversion or Cast",
+                        "workarounds": [
+                            {
+                                "lang": "en",
+                                "value": "This flaw can be mitigated by not configuring the UEFI variable service device (uefi-vars-x64) in the QEMU virtual machine configuration. This device is not enabled by default."
+                            }
+                        ],
+                        "timeline": [
+                            {
+                                "lang": "en",
+                                "time": "2026-04-12T23:34:36.000Z",
+                                "value": "Reported to Red Hat."
+                            },
+                            {
+                                "lang": "en",
+                                "time": "2026-04-22T11:29:09.000Z",
+                                "value": "Made public."
+                            }
+                        ],
+                        "providerMetadata": {
+                            "orgId": "53f830b8-0a3f-465b-8143-3b8a9948e749",
+                            "shortName": "redhat",
+                            "dateUpdated": "2026-12-12T05:05:49.354Z"
+                        },
+                        "x_generator": {
+                            "engine": "cvelib 1.8.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-13T14:56:21.876110"
         }
     ]
 }
