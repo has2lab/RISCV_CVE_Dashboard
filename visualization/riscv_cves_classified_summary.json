@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 192,
-        "classification_date": "2026-12-13T14:56:22.876271",
+        "total_cves": 194,
+        "classification_date": "2026-12-17T07:43:02.565103",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 192,
-        "successful": 192,
+        "total_processed": 194,
+        "successful": 194,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 134,
+            "Linux Kernel": 136,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -2572,6 +2572,33 @@
             "severity_assessment": "Medium",
             "technical_details": "在 UEFI 变量服务认证处理中，QEMU 从共享缓冲区取指针并将其强制转换为类似 EFI_VARIABLE_AUTHENTICATION 的结构体。如果缓冲区基址或偏移未按结构体对齐（例如 8 或 16 字节）对齐，x86 通常可以容忍未对齐访问，但 ARM 和 RISC-V 在开启严格对齐检查时会抛出 SIGBUS。攻击者或恶意客户机可能通过构造特定 UEFI 变量认证请求触发该路径，造成 QEMU 进程异常退出。修复应避免直接对未对齐内存进行结构体解引用，改为 memcpy 到本地对齐结构体或先进行对齐校验。",
             "classification_timestamp": "2026-12-13T14:56:21.876110"
+        },
+        {
+            "cve_id": "CVE-2026-146235",
+            "category": "Linux Kernel",
+            "summary": "该漏洞存在于 Linux 内核 RISC-V KVM 虚拟化模块中。解除 GPA 映射时，如果在释放 mmu_lock 后才刷新 TLB，可能导致 MMU notifier 错过必要的 TLB 刷新，进而引发陈旧 stage-2 TLB 条目和物理页释放后的 use-after-free。修复方法是在释放 mmu_lock 之前先对已处理 GPA 范围执行 TLB 刷新。",
+            "key_points": [
+                "缺陷位于 RISC-V KVM 的 stage-2 页表解除映射路径。",
+                "在需要 yield 而暂时释放 mmu_lock 时，原逻辑未先刷新已处理 GPA 范围的 TLB。",
+                "MMU notifier 可能观察到 PTE 缺失并跳过自身 TLB 刷新，残留的旧 TLB 引用会导致 use-after-free。",
+                "补丁要求在释放 mmu_lock 前执行 TLB flush。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "Linux 内核 KVM 在处理 GPA 范围 unmap 时，为保持一致性需要持有 mmu_lock。当 unmap 范围较大、需要让出 CPU 时（yield），会临时释放 mmu_lock。如果 TLB flush 发生在锁释放之后，则另一个 MMU notifier 失效任务可能在此期间运行：它看到 stage-2 PTE 已不存在，于是认为无需 flush 并返回。然而此前已清理的 PTE 对应的旧 stage-2 TLB 项可能尚未失效，CPU 仍可访问这些旧映射。若对应物理页已被释放或重新分配给其他用途，就会造成内核 use-after-free/内存破坏。修复是在释放 mmu_lock 之前，对已经处理的 GPA 范围刷新 TLB，确保任何观察到 PTE 缺失的并发 MMU notifier 都不会漏掉 flush。",
+            "classification_timestamp": "2026-12-17T07:42:23.353321"
+        },
+        {
+            "cve_id": "CVE-2026-145984",
+            "category": "Linux Kernel",
+            "summary": "Linux内核在RISC-V EFI运行时服务中，将EFI_MEMORY_MAPPED_IO区域错误地映射为普通内存（PAGE_KERNEL），导致设备寄存器被当作可缓存内存访问。在Milk-V Pioneer平台上，EFI GetTime()读取时钟控制器寄存器时触发加载访问错误；修复改用PAGE_KERNEL_IO映射这些区域。",
+            "key_points": [
+                "EFI_MEMORY_MAPPED_IO区域被映射为PAGE_KERNEL，设备寄存器被当作普通可缓存内存。",
+                "Milk-V Pioneer上EFI GetTime()访问时钟控制器寄存器时发生load access fault（Oops，badaddr 0000007030012000，cause 5）。",
+                "修复使用PAGE_KERNEL_IO映射这些区域，恢复设备IO属性，避免异常访问。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "漏洞位于Linux内核RISC-V EFI运行时映射逻辑。EFI_MEMORY_MAPPED_IO物理地址区间在建立运行时映射时使用了PAGE_KERNEL权限，未设置为设备内存，导致CPU以普通加载/存储并可能缓存的方式访问MMIO寄存器。异常由efi_call_rts工作队列触发，表现为Oops - load access fault；badaddr为0x0000007030012000，cause为5（加载访问错误）。使用PAGE_KERNEL_IO替代PAGE_KERNEL可确保此类区域具有设备内存属性，避免加载访问错误以及可能的缓存一致性和设备寄存器副作用问题。",
+            "classification_timestamp": "2026-12-17T07:43:01.564927"
         }
     ]
 }

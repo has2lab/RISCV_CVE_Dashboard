@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 192,
-        "classification_date": "2026-12-13T14:56:22.876271",
+        "total_cves": 194,
+        "classification_date": "2026-12-17T07:43:02.565103",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 192,
-        "successful": 192,
+        "total_processed": 194,
+        "successful": 194,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 134,
+            "Linux Kernel": 136,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -34064,6 +34064,363 @@
                 }
             },
             "classification_timestamp": "2026-12-13T14:56:21.876110"
+        },
+        {
+            "cve_id": "CVE-2026-146235",
+            "category": "Linux Kernel",
+            "summary": "该漏洞存在于 Linux 内核 RISC-V KVM 虚拟化模块中。解除 GPA 映射时，如果在释放 mmu_lock 后才刷新 TLB，可能导致 MMU notifier 错过必要的 TLB 刷新，进而引发陈旧 stage-2 TLB 条目和物理页释放后的 use-after-free。修复方法是在释放 mmu_lock 之前先对已处理 GPA 范围执行 TLB 刷新。",
+            "key_points": [
+                "缺陷位于 RISC-V KVM 的 stage-2 页表解除映射路径。",
+                "在需要 yield 而暂时释放 mmu_lock 时，原逻辑未先刷新已处理 GPA 范围的 TLB。",
+                "MMU notifier 可能观察到 PTE 缺失并跳过自身 TLB 刷新，残留的旧 TLB 引用会导致 use-after-free。",
+                "补丁要求在释放 mmu_lock 前执行 TLB flush。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "Linux 内核 KVM 在处理 GPA 范围 unmap 时，为保持一致性需要持有 mmu_lock。当 unmap 范围较大、需要让出 CPU 时（yield），会临时释放 mmu_lock。如果 TLB flush 发生在锁释放之后，则另一个 MMU notifier 失效任务可能在此期间运行：它看到 stage-2 PTE 已不存在，于是认为无需 flush 并返回。然而此前已清理的 PTE 对应的旧 stage-2 TLB 项可能尚未失效，CPU 仍可访问这些旧映射。若对应物理页已被释放或重新分配给其他用途，就会造成内核 use-after-free/内存破坏。修复是在释放 mmu_lock 之前，对已经处理的 GPA 范围刷新 TLB，确保任何观察到 PTE 缺失的并发 MMU notifier 都不会漏掉 flush。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-146235",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-07T01:16:13.245Z",
+                    "datePublished": "2026-12-16T16:03:52.250Z",
+                    "dateUpdated": "2026-12-16T16:03:52.250Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-16T16:03:52.250Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nRISC-V: KVM: Flush TLBs *before* dropping mmu_lock, e.g. when yielding\n\nWhen unmapping a GPA range, flush TLBs for the processed GPA range *before*\ndropping mmu_lock.  The ENTIRE point of holding mmu_lock is to ensure other\nMMU operations will either see the present stage-2 PTEs, or can rely on any\nreferences to the old PTEs being fully zapped.\n\nE.g. if a MMU notifier invalidation event runs while the zapping task has\ndropped mmu_lock and yielded, then the MMU notifier task observe the\nmissing PTE and return without issuing its own TLB flush, resulting in a\nuse-after-free (if the to-be-invalidated page was freed or moved).\n\n[sean: rewrite changelog and drop the comment]"
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kvm/gstage.c",
+                                    "arch/riscv/kvm/mmu.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "60aa6734f542a6c4b63cfbaabc544c3e67412ce9",
+                                        "lessThan": "c69ab0bebe7f4b5b6cf5ea9edda85dfe72e1538d",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "60aa6734f542a6c4b63cfbaabc544c3e67412ce9",
+                                        "lessThan": "20bca73f7af4c9eae0e3a0c52a45549c9c910523",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kvm/gstage.c",
+                                    "arch/riscv/kvm/mmu.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "7.2",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "7.2",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.9",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc6",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.3.9"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.4-rc6"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/c69ab0bebe7f4b5b6cf5ea9edda85dfe72e1538d"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/20bca73f7af4c9eae0e3a0c52a45549c9c910523"
+                            }
+                        ],
+                        "title": "RISC-V: KVM: Flush TLBs *before* dropping mmu_lock, e.g. when yielding",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-17T07:42:23.353321"
+        },
+        {
+            "cve_id": "CVE-2026-145984",
+            "category": "Linux Kernel",
+            "summary": "Linux内核在RISC-V EFI运行时服务中，将EFI_MEMORY_MAPPED_IO区域错误地映射为普通内存（PAGE_KERNEL），导致设备寄存器被当作可缓存内存访问。在Milk-V Pioneer平台上，EFI GetTime()读取时钟控制器寄存器时触发加载访问错误；修复改用PAGE_KERNEL_IO映射这些区域。",
+            "key_points": [
+                "EFI_MEMORY_MAPPED_IO区域被映射为PAGE_KERNEL，设备寄存器被当作普通可缓存内存。",
+                "Milk-V Pioneer上EFI GetTime()访问时钟控制器寄存器时发生load access fault（Oops，badaddr 0000007030012000，cause 5）。",
+                "修复使用PAGE_KERNEL_IO映射这些区域，恢复设备IO属性，避免异常访问。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "漏洞位于Linux内核RISC-V EFI运行时映射逻辑。EFI_MEMORY_MAPPED_IO物理地址区间在建立运行时映射时使用了PAGE_KERNEL权限，未设置为设备内存，导致CPU以普通加载/存储并可能缓存的方式访问MMIO寄存器。异常由efi_call_rts工作队列触发，表现为Oops - load access fault；badaddr为0x0000007030012000，cause为5（加载访问错误）。使用PAGE_KERNEL_IO替代PAGE_KERNEL可确保此类区域具有设备内存属性，避免加载访问错误以及可能的缓存一致性和设备寄存器副作用问题。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-145984",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-07T01:16:13.224Z",
+                    "datePublished": "2026-12-16T15:19:23.771Z",
+                    "dateUpdated": "2026-12-16T15:19:23.771Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-16T15:19:23.771Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: efi: Map runtime MMIO with device attributes\n\nEFI_MEMORY_MAPPED_IO regions are mapped with PAGE_KERNEL, so device\nregisters end up mapped as normal memory.\n\nOn Milk-V Pioneer, GetTime() reads the clock controller registers and\nfaults:\n\n  Oops - load access fault [#1]\n  Workqueue: efi_runtime efi_call_rts\n  status: 0000000200000120 badaddr: 0000007030012000 cause: 0000000000000005\n\nUse PAGE_KERNEL_IO for these regions."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/efi.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "2b854ddcdb29f4aa3d23b7bc13e558c812ab9475",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "8f86ef4831ed8bae653589c39b68bb47c0ae7332",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "aa8c4c939a18d3eb7c737791b782c8cf1f8297f5",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "a9ca4bcf357a0af1c28068947bfc2c15bdebc80a",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "f4ec2842d9e221025f986b5cc18d81e55dcd7619",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "b91540d52a08b65eb6a2b09132e1bd54fa82754c",
+                                        "lessThan": "7d49d6e0898680925ea410cbb9d1a6a0e6441462",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/efi.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.10",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.10",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.1.194",
+                                        "lessThanOrEqual": "6.1.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.6.164",
+                                        "lessThanOrEqual": "6.6.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.121",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.67",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.8",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4-rc5",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "6.1.194"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "6.6.164"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "6.12.121"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "6.18.67"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "7.3.8"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.10",
+                                                "versionEndExcluding": "7.4-rc5"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/2b854ddcdb29f4aa3d23b7bc13e558c812ab9475"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/8f86ef4831ed8bae653589c39b68bb47c0ae7332"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/aa8c4c939a18d3eb7c737791b782c8cf1f8297f5"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/a9ca4bcf357a0af1c28068947bfc2c15bdebc80a"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/f4ec2842d9e221025f986b5cc18d81e55dcd7619"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/7d49d6e0898680925ea410cbb9d1a6a0e6441462"
+                            }
+                        ],
+                        "title": "riscv: efi: Map runtime MMIO with device attributes",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-17T07:43:01.564927"
         }
     ]
 }
