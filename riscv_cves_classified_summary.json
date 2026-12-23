@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 194,
-        "classification_date": "2026-12-17T07:43:02.565103",
+        "total_cves": 196,
+        "classification_date": "2026-12-23T07:47:51.364482",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 194,
-        "successful": 194,
+        "total_processed": 196,
+        "successful": 196,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 136,
+            "Linux Kernel": 138,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -2599,6 +2599,36 @@
             "severity_assessment": "Medium",
             "technical_details": "漏洞位于Linux内核RISC-V EFI运行时映射逻辑。EFI_MEMORY_MAPPED_IO物理地址区间在建立运行时映射时使用了PAGE_KERNEL权限，未设置为设备内存，导致CPU以普通加载/存储并可能缓存的方式访问MMIO寄存器。异常由efi_call_rts工作队列触发，表现为Oops - load access fault；badaddr为0x0000007030012000，cause为5（加载访问错误）。使用PAGE_KERNEL_IO替代PAGE_KERNEL可确保此类区域具有设备内存属性，避免加载访问错误以及可能的缓存一致性和设备寄存器副作用问题。",
             "classification_timestamp": "2026-12-17T07:43:01.564927"
+        },
+        {
+            "cve_id": "CVE-2026-146292",
+            "category": "Linux Kernel",
+            "summary": "Linux内核pmdomain核心在释放电源状态数组后未清空genpd->states和genpd->state_count，导致provider在错误路径中再次释放同一内存，产生释放后使用和双重释放。受影响的路径包括psci_pd_init()和RISC-V SBI idle驱动。修复方法是在释放后立即清除指针和计数。",
+            "key_points": [
+                "genpd_free_data()通过->free_states()释放电源状态数组，但未将genpd->states和genpd->state_count置空，留下悬空指针。",
+                "当provider在genpd接管后初始化失败时，会先调用pm_genpd_remove()释放状态，随后自身释放函数（如dt_idle_pd_free()）再次释放相同内存，造成double free和use-after-free。",
+                "RISC-V SBI idle驱动是已知受影响路径之一，此外psci_pd_init()也存在相同问题。",
+                "补丁在释放完成后清除genpd->states和genpd->state_count，使后续释放调用变为空操作。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "在genpd_free_data()中，内核调用provider提供的->free_states()回调释放genpd->states所指向的状态数组，但释放后没有将genpd->states设为NULL，也没有将genpd->state_count清零。对于自行分配状态并设置->free_states()的provider，如果它们在genpd接管之后初始化失败，错误处理路径会先调用pm_genpd_remove(pd)，由genpd核心释放状态数组；之后provider自身的清理函数（例如RISC-V SBI idle驱动的dt_idle_pd_free()或psci_pd_init()的清理路径）会再次访问并释放genpd->states，导致对已释放内存的解引用和重复释放。该问题由人工代码审查发现，修复方式是在释放状态后立即清空指针和计数。",
+            "classification_timestamp": "2026-12-23T07:45:56.152918"
+        },
+        {
+            "cve_id": "CVE-2026-146366",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 mm/rmap 的批量 TLB 刷新代际管理中：旧实现将 pending 与 flushed 打包在同一个 atomic_t 并在 pending 较大时重置，配合 cmpxchg 会在竞争窗口内产生代际值复用。flush_tlb_batched_pending() 可能把新产生的 unmap 误判为已刷新，导致后续 zap 跳过 TLB 刷新并留下可写的陈旧 TLB 项。修复改用两个独立计数器、不再重置 pending，并在 fork 时清零。",
+            "key_points": [
+                "旧实现把 15 位 pending 和 15 位 flushed 打包在同一个 atomic_t 中，并在 pending 变大时同时重置，存在 ABA/代际复用问题。",
+                "flush_tlb_batched_pending() 在刷新前读取旧值，刷新后用 cmpxchg 更新 flushed；若计数器重置后再次到达相同值，会把竞态期间发生的 unmap 错误标记为已刷新。",
+                "修复使用两个独立的 atomic_t 计数器，pending 不再重置；flusher 直接保存并写回刷新前读到的 pending 值。",
+                "为避免 pending 回绕追上 flushed，当 pending 比 flushed 超前超过 INT_MAX 时，将 flushed 拉到 pending-1。",
+                "由于两个计数器不再被原子地共同读取，必须先读 flushed 再读 pending（acquire/release），并通过 fork 时清零避免子进程继承不一致计数。",
+                "该问题属于通用 Linux 内核 mm/rmap 层，并非 RISC-V 特有；描述中提及 RISC-V 的 fully-ordered xchg() 只是作为架构隐含屏障的例子。"
+            ],
+            "severity_assessment": "High - 本地竞态可导致陈旧可写 TLB 项，可能造成内存破坏或权限提升",
+            "technical_details": "旧版 mm->tlb_flush_batched 将 pending 和 flushed 两个代际计数压缩到同一个 atomic_t 中，并在 pending 增长到一定程度后同时重置。flush_tlb_batched_pending() 在刷新 TLB 前读取旧值，然后在刷新后对该旧值执行 cmpxchg 以推进 flushed。如果计数在 flush_tlb_mm() 执行期间被重置并再次达到相同值，cmpxchg 会成功，导致并发产生的 unmap 被错误视为已经刷新；之后执行 zap 的代码可能跳过必要的 TLB 刷新，留下可写陈旧 TLB 项，可能造成页表释放后仍被 CPU 写入的严重问题。修复采用两个独立的 atomic_t 计数器：pending 不再重置，flusher 记录刷新前读到的 pending 值并在刷新后直接写入 flushed。为避免 pending 回绕追上 flushed，当 pending 比 flushed 超前超过 INT_MAX 时，将 flushed 提升到 pending-1。由于两个计数器不再原子地一起读取，必须先读 flushed 再读 pending（acquire/release），防止用刚推进的 flushed 与旧的 pending 配对。fork 时通过 init_tlb_flush_pending() 将计数器清零，避免子进程继承不一致的 flushed/pending。关于屏障，现有 x86、arm64、RISC-V 架构代码在清 PTE 和增加 pending 之间隐含了所需屏障；该问题与 RISC-V 无特异性关联，但 RISC-V 的 fully-ordered xchg() 在注释中被作为隐含屏障的例子。",
+            "classification_timestamp": "2026-12-23T07:47:50.364281"
         }
     ]
 }

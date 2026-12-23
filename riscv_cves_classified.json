@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 194,
-        "classification_date": "2026-12-17T07:43:02.565103",
+        "total_cves": 196,
+        "classification_date": "2026-12-23T07:47:51.364482",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 194,
-        "successful": 194,
+        "total_processed": 196,
+        "successful": 196,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 136,
+            "Linux Kernel": 138,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -34421,6 +34421,349 @@
                 }
             },
             "classification_timestamp": "2026-12-17T07:43:01.564927"
+        },
+        {
+            "cve_id": "CVE-2026-146292",
+            "category": "Linux Kernel",
+            "summary": "Linux内核pmdomain核心在释放电源状态数组后未清空genpd->states和genpd->state_count，导致provider在错误路径中再次释放同一内存，产生释放后使用和双重释放。受影响的路径包括psci_pd_init()和RISC-V SBI idle驱动。修复方法是在释放后立即清除指针和计数。",
+            "key_points": [
+                "genpd_free_data()通过->free_states()释放电源状态数组，但未将genpd->states和genpd->state_count置空，留下悬空指针。",
+                "当provider在genpd接管后初始化失败时，会先调用pm_genpd_remove()释放状态，随后自身释放函数（如dt_idle_pd_free()）再次释放相同内存，造成double free和use-after-free。",
+                "RISC-V SBI idle驱动是已知受影响路径之一，此外psci_pd_init()也存在相同问题。",
+                "补丁在释放完成后清除genpd->states和genpd->state_count，使后续释放调用变为空操作。"
+            ],
+            "severity_assessment": "High",
+            "technical_details": "在genpd_free_data()中，内核调用provider提供的->free_states()回调释放genpd->states所指向的状态数组，但释放后没有将genpd->states设为NULL，也没有将genpd->state_count清零。对于自行分配状态并设置->free_states()的provider，如果它们在genpd接管之后初始化失败，错误处理路径会先调用pm_genpd_remove(pd)，由genpd核心释放状态数组；之后provider自身的清理函数（例如RISC-V SBI idle驱动的dt_idle_pd_free()或psci_pd_init()的清理路径）会再次访问并释放genpd->states，导致对已释放内存的解引用和重复释放。该问题由人工代码审查发现，修复方式是在释放状态后立即清空指针和计数。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-146292",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-07T01:16:13.249Z",
+                    "datePublished": "2026-12-22T13:45:01.425Z",
+                    "dateUpdated": "2026-12-22T13:45:01.425Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-22T13:45:01.425Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\npmdomain: core: clear states after freeing them\n\ngenpd_free_data() frees the genpd power states through the ->free_states()\ncallback, but leaves genpd->states and genpd->state_count pointing at the\nfreed memory.\n\nProviders that allocate the states themselves hand them over to genpd by\nsetting ->free_states().  When they fail after genpd has taken over, they\nstill run their own free helper, as psci_pd_init() and the RISC-V SBI idle\ndriver do:\n\n    remove_pd:\n            pm_genpd_remove(pd);  /* frees states via ->free_states() */\n    ...\n            dt_idle_pd_free(pd);  /* frees them again */\n\nThe second call dereferences the freed states array and frees it again,\ncausing a use-after-free and a double free.\n\nClear genpd->states and genpd->state_count once the states have been\nfreed, so that a later free helper becomes a no-op.\n\nThis issue was found by manual code inspection."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/pmdomain/core.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "9d976d6721dfb525b81ce981e1363c70c0975aab",
+                                        "lessThan": "b3ac665e3bef392ee49e18a8e197baba8b08abac",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "9d976d6721dfb525b81ce981e1363c70c0975aab",
+                                        "lessThan": "6f290fa558fb6aef0a4ee1ef52889f69065bff94",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "9d976d6721dfb525b81ce981e1363c70c0975aab",
+                                        "lessThan": "2d0540761878365e599d43178118bd9a7b1773b3",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "9d976d6721dfb525b81ce981e1363c70c0975aab",
+                                        "lessThan": "831f98ccaebdb71649519eea75094f16a633fc89",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/pmdomain/core.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.18",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.18",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.12.123",
+                                        "lessThanOrEqual": "6.12.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.69",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.10",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.18",
+                                                "versionEndExcluding": "6.12.123"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.18",
+                                                "versionEndExcluding": "6.18.69"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.18",
+                                                "versionEndExcluding": "7.3.10"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.18",
+                                                "versionEndExcluding": "7.4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/b3ac665e3bef392ee49e18a8e197baba8b08abac"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/6f290fa558fb6aef0a4ee1ef52889f69065bff94"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/2d0540761878365e599d43178118bd9a7b1773b3"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/831f98ccaebdb71649519eea75094f16a633fc89"
+                            }
+                        ],
+                        "title": "pmdomain: core: clear states after freeing them",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-23T07:45:56.152918"
+        },
+        {
+            "cve_id": "CVE-2026-146366",
+            "category": "Linux Kernel",
+            "summary": "该漏洞位于 Linux 内核 mm/rmap 的批量 TLB 刷新代际管理中：旧实现将 pending 与 flushed 打包在同一个 atomic_t 并在 pending 较大时重置，配合 cmpxchg 会在竞争窗口内产生代际值复用。flush_tlb_batched_pending() 可能把新产生的 unmap 误判为已刷新，导致后续 zap 跳过 TLB 刷新并留下可写的陈旧 TLB 项。修复改用两个独立计数器、不再重置 pending，并在 fork 时清零。",
+            "key_points": [
+                "旧实现把 15 位 pending 和 15 位 flushed 打包在同一个 atomic_t 中，并在 pending 变大时同时重置，存在 ABA/代际复用问题。",
+                "flush_tlb_batched_pending() 在刷新前读取旧值，刷新后用 cmpxchg 更新 flushed；若计数器重置后再次到达相同值，会把竞态期间发生的 unmap 错误标记为已刷新。",
+                "修复使用两个独立的 atomic_t 计数器，pending 不再重置；flusher 直接保存并写回刷新前读到的 pending 值。",
+                "为避免 pending 回绕追上 flushed，当 pending 比 flushed 超前超过 INT_MAX 时，将 flushed 拉到 pending-1。",
+                "由于两个计数器不再被原子地共同读取，必须先读 flushed 再读 pending（acquire/release），并通过 fork 时清零避免子进程继承不一致计数。",
+                "该问题属于通用 Linux 内核 mm/rmap 层，并非 RISC-V 特有；描述中提及 RISC-V 的 fully-ordered xchg() 只是作为架构隐含屏障的例子。"
+            ],
+            "severity_assessment": "High - 本地竞态可导致陈旧可写 TLB 项，可能造成内存破坏或权限提升",
+            "technical_details": "旧版 mm->tlb_flush_batched 将 pending 和 flushed 两个代际计数压缩到同一个 atomic_t 中，并在 pending 增长到一定程度后同时重置。flush_tlb_batched_pending() 在刷新 TLB 前读取旧值，然后在刷新后对该旧值执行 cmpxchg 以推进 flushed。如果计数在 flush_tlb_mm() 执行期间被重置并再次达到相同值，cmpxchg 会成功，导致并发产生的 unmap 被错误视为已经刷新；之后执行 zap 的代码可能跳过必要的 TLB 刷新，留下可写陈旧 TLB 项，可能造成页表释放后仍被 CPU 写入的严重问题。修复采用两个独立的 atomic_t 计数器：pending 不再重置，flusher 记录刷新前读到的 pending 值并在刷新后直接写入 flushed。为避免 pending 回绕追上 flushed，当 pending 比 flushed 超前超过 INT_MAX 时，将 flushed 提升到 pending-1。由于两个计数器不再原子地一起读取，必须先读 flushed 再读 pending（acquire/release），防止用刚推进的 flushed 与旧的 pending 配对。fork 时通过 init_tlb_flush_pending() 将计数器清零，避免子进程继承不一致的 flushed/pending。关于屏障，现有 x86、arm64、RISC-V 架构代码在清 PTE 和增加 pending 之间隐含了所需屏障；该问题与 RISC-V 无特异性关联，但 RISC-V 的 fully-ordered xchg() 在注释中被作为隐含屏障的例子。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-146366",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-07T01:16:13.255Z",
+                    "datePublished": "2026-12-22T13:45:42.519Z",
+                    "dateUpdated": "2026-12-22T13:45:42.519Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-22T13:45:42.519Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nmm/rmap: avoid reusing batched TLB flush generations\n\nmm->tlb_flush_batched packs a 15-bit pending and a 15-bit flushed\ncounter into one atomic_t, and resets both once pending gets large.\nflush_tlb_batched_pending() updates flushed with a cmpxchg() against the\nvalue it read before flushing.\n\nIf the counters get reset and reach that same value again while\nflush_tlb_mm() is running, the cmpxchg() succeeds and unmaps that\nhappened in the meantime are considered flushed. A later zap can then\nskip the flush and leave stale writable TLB entries behind.\n\nUse two separate counters, never reset pending, and let the flusher\nsimply store the pending value it read before flushing. To keep pending\nfrom wrapping around to flushed, pull flushed to pending - 1 once\npending is more than INT_MAX ahead.\n\nPreventing the wrapping is primarily required because\ntry_to_unmap_flush() as called from migration and reclaim code does\n*not* go through flush_tlb_batched_pending(), as it does not iterate\nMMs. So if nothing in the MM triggers flush_tlb_batched_pending(), there\nwould be a problem.\n\nAs the separate counters are no longer read atomically together, we must\nread \"flushed\" before \"pending\" (acquire/release), so a reader can never\npair a just moved-forward \"flushed\" value with an older \"pending\" value.\n\nWe'll leave the barrier() between clearing the PTE and incrementing\n\"pending\" alone for now: it should be a smp_mb__before_atomic(), but\nexisting arch code (x86: inc_mm_tlb_gen(), arm64: dsb(ishst) before the\nTLBI, riscv: fully-ordered xchg() in ptep_get_and_clear()) implies a\nbarrier. This should be cleaned up or documented separately.\n\nAs dup_mm() copies the counters using memcpy() while they can get\nupdated concurrently, a newly forked child could end up with \"flushed\"\nbeing \"pending + 1\" and we could skip a later flush in the child. In\ntheory, this might have been possible before (load tearing), but two\nseparate counters make that easier to trigger. So let's just reset them to\n0 during fork(). Put it into the existing init_tlb_flush_pending() and\nrename the function to make the name better match the wider scope.\n\nNote: if a flusher stalls between reading \"pending\" and storing it,\nwhile \"pending\" advances by an exact multiple of 2^32, the counters\ncould compare equal and we could miss a flush. The same applies to a\nwriter that stalls while moving \"flushed\" forward.\n\nThat is irrelevant in practice: both hold the PTL, so without PREEMPT_RT\nthey cannot get preempted, and wrapping within the ~20s soft lockup and\nRCU stall timeouts would require more than 200 million batched unmaps\nper second on a single mm, which is impossible in practice. Even with\nPREEMPT_RT or long vCPU preemption, we would need minutes of unmap and\nrefault churn while the stalled task stays off the CPU, which is highly\nunlikely and not a realistic attack vector.\n\nThis effectively adds 4 bytes to mm_struct. However, on common 64-bit\nconfigs it fits into the existing padding, leaving the size unchanged.\n\n[ david: use atomic_t instead of atomic64_t, reset counters during fork(),\n         adjust description ]"
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "include/linux/mm_inline.h",
+                                    "include/linux/mm_types.h",
+                                    "kernel/fork.c",
+                                    "mm/rmap.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5ee2fa2f063649570c702164f47a558a3432dd9e",
+                                        "lessThan": "9381e610def01a8b3cfba09c7ccc775b792bfcc9",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "5ee2fa2f063649570c702164f47a558a3432dd9e",
+                                        "lessThan": "1d09331fc5af70f982dfd1038e62aeda242345b6",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "5ee2fa2f063649570c702164f47a558a3432dd9e",
+                                        "lessThan": "40e0fcedf9c39c3a4a0100323c101506b4206394",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "include/linux/mm_inline.h",
+                                    "include/linux/mm_types.h",
+                                    "kernel/fork.c",
+                                    "mm/rmap.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.17",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.17",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.69",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.10",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.17",
+                                                "versionEndExcluding": "6.18.69"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.17",
+                                                "versionEndExcluding": "7.3.10"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.17",
+                                                "versionEndExcluding": "7.4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/9381e610def01a8b3cfba09c7ccc775b792bfcc9"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/1d09331fc5af70f982dfd1038e62aeda242345b6"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/40e0fcedf9c39c3a4a0100323c101506b4206394"
+                            }
+                        ],
+                        "title": "mm/rmap: avoid reusing batched TLB flush generations",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-23T07:47:50.364281"
         }
     ]
 }
