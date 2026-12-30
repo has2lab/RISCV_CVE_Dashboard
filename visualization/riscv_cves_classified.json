@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 196,
-        "classification_date": "2026-12-23T07:47:51.364482",
+        "total_cves": 198,
+        "classification_date": "2026-12-30T08:29:01.089818",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 196,
-        "successful": 196,
+        "total_processed": 198,
+        "successful": 198,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 138,
+            "Linux Kernel": 140,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -34764,6 +34764,298 @@
                 }
             },
             "classification_timestamp": "2026-12-23T07:47:50.364281"
+        },
+        {
+            "cve_id": "CVE-2026-157815",
+            "category": "Linux Kernel",
+            "summary": "Linux内核dw_wdt看门狗驱动存在共享中断处理竞态：系统挂起/恢复过程中，驱动在复位并关闭时钟后仍可能被共享中断触发，导致未时钟寄存器读取。修复通过跟踪挂起状态、内存屏障和synchronize_irq()确保访问顺序与同步，特别适配RISC-V等弱内存序架构。",
+            "key_points": [
+                "dw_wdt_irq()以IRQF_SHARED注册，并无条件读取WDOG_INTERRUPT_STATUS_REG_OFFSET寄存器。",
+                "挂起时dw_wdt_suspend()先复位看门狗并关闭时钟，之后才执行suspend_device_irqs()；恢复时resume_device_irqs()先运行，之后dw_wdt_resume()才重新使能时钟，两个窗口期内的共享中断会触发未时钟寄存器访问。",
+                "修复使用WRITE_ONCE()/READ_ONCE()配合mb()/rmb()全I/O屏障，在dw_wdt_resume()的posted MMIO读回刷新与dw_wdt_irq()的状态寄存器读取之间建立可移植顺序，并在dw_wdt_suspend()复位和关时钟前调用synchronize_irq()同步可能正在执行的IRQ处理程序。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "该漏洞源于dw_wdt驱动在系统电源管理过程中的中断处理与设备状态切换缺乏同步。dw_wdt_suspend()在常规dpm_suspend()阶段即复位看门狗并关闭其时钟，但此时IRQ尚未被屏蔽，共享中断仍可能调用dw_wdt_irq()；同样在恢复阶段，IRQ先恢复，而时钟在dw_wdt_resume()中才重新使能。若共享中断在窗口期触发，驱动将读取处于复位且无时钟的看门狗寄存器，可能导致总线错误、系统挂起或崩溃。修复引入suspended状态变量，用WRITE_ONCE()/READ_ONCE()避免编译器或CPU乱序，并用mb()/rmb()保证MMIO读回与状态读取在弱内存序架构（如RISC-V）上的顺序；同时通过synchronize_irq()等待可能正在执行的IRQ处理程序完成后再复位和关时钟，消除窗口期竞态。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-157815",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-22T13:37:46.979Z",
+                    "datePublished": "2026-12-29T11:53:08.166Z",
+                    "dateUpdated": "2026-12-29T11:53:08.166Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-29T11:53:08.166Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nwatchdog: dw_wdt: Guard shared IRQ handler during system suspend and resume\n\ndw_wdt_irq() is registered with IRQF_SHARED and unconditionally reads\nWDOG_INTERRUPT_STATUS_REG_OFFSET.  Because dw_wdt_suspend() asserts\nreset and disables the clocks during normal dpm_suspend() before\nsuspend_device_irqs() runs (and resume_device_irqs() runs before\ndw_wdt_resume() re-enables them), a shared interrupt firing in either\nwindow causes an unclocked register read while the watchdog is in reset.\n\nTrack suspended state with WRITE_ONCE()/READ_ONCE() and full I/O-capable\nbarriers (mb()/rmb()) so the posted MMIO read-back flush in\ndw_wdt_resume() and the status register read in dw_wdt_irq() are ordered\nportably across weakly-ordered architectures such as RISC-V, and\nsynchronise with any in-flight IRQ handler via synchronize_irq() before\nasserting reset and gating clocks in dw_wdt_suspend()."
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/watchdog/dw_wdt.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "46a1946314bfe7db46e1f28e0ce2b6f701fae50b",
+                                        "lessThan": "8bc2070ffc9eded3a44182de041bccd55eff15d6",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "46a1946314bfe7db46e1f28e0ce2b6f701fae50b",
+                                        "lessThan": "79093eb635305f512b51ebf5fd87b49ab3afd3e2",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "46a1946314bfe7db46e1f28e0ce2b6f701fae50b",
+                                        "lessThan": "dbece9ccb781cf8414d41c04046ff3cf367ad5d5",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "drivers/watchdog/dw_wdt.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "5.9",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "5.9",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "6.18.71",
+                                        "lessThanOrEqual": "6.18.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.11",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.9",
+                                                "versionEndExcluding": "6.18.71"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.9",
+                                                "versionEndExcluding": "7.3.11"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "5.9",
+                                                "versionEndExcluding": "7.4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/8bc2070ffc9eded3a44182de041bccd55eff15d6"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/79093eb635305f512b51ebf5fd87b49ab3afd3e2"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/dbece9ccb781cf8414d41c04046ff3cf367ad5d5"
+                            }
+                        ],
+                        "title": "watchdog: dw_wdt: Guard shared IRQ handler during system suspend and resume",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-30T08:28:16.973708"
+        },
+        {
+            "cve_id": "CVE-2026-157830",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V架构栈回溯代码存在空指针解引用漏洞。当dump_backtrace()以NULL任务调用且函数图跟踪启用时，walk_stackframe()将NULL传给ftrace_graph_ret_addr()，访问task->curr_ret_stack导致崩溃。修复在walk_stackframe()中检测NULL并赋为当前任务。",
+            "key_points": [
+                "受影响组件为Linux内核RISC-V架构的stacktrace.c，属于架构相关栈回溯逻辑。",
+                "触发条件：ftrace函数图跟踪器启用，且dump_backtrace()以task==NULL调用，例如内核打印调用栈时。",
+                "根因是walk_stackframe()未对NULL任务指针做保护，直接传给ftrace_graph_ret_addr()，后者解引用task->curr_ret_stack。",
+                "修复方法是在walk_stackframe()中检测task==NULL并赋值为current，与其他架构保持一致。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在RISC-V栈回溯路径中，walk_stackframe()遍历栈帧时会为每个返回地址调用ftrace_graph_ret_addr()来修正被函数图跟踪器修改的返回地址。当传入的任务指针为NULL（表示当前进程调用栈），旧代码直接将NULL传递下去；ftrace_graph_ret_addr()会访问task->curr_ret_stack，触发内核空指针解引用并导致oops/panic。此问题仅在启用ftrace function graph tracer时暴露，通常需要root权限配置tracefs；但NULL任务栈回溯在内核警告、Oops、SysRq等路径中较常见，因此可能造成本地拒绝服务或干扰内核错误处理。补丁在walk_stackframe()入口处将NULL任务替换为current，然后继续使用该非空指针，确保后续函数可安全访问任务结构。",
+            "original_data": {
+                "dataType": "CVE_RECORD",
+                "dataVersion": "5.2",
+                "cveMetadata": {
+                    "cveId": "CVE-2026-157830",
+                    "assignerOrgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                    "state": "PUBLISHED",
+                    "assignerShortName": "Linux",
+                    "dateReserved": "2026-12-22T13:37:46.980Z",
+                    "datePublished": "2026-12-29T11:53:16.361Z",
+                    "dateUpdated": "2026-12-29T11:53:16.361Z"
+                },
+                "containers": {
+                    "cna": {
+                        "providerMetadata": {
+                            "orgId": "416baaa9-dc9f-4396-8d5f-8c081fb06d67",
+                            "shortName": "Linux",
+                            "dateUpdated": "2026-12-29T11:53:16.361Z"
+                        },
+                        "descriptions": [
+                            {
+                                "lang": "en",
+                                "value": "In the Linux kernel, the following vulnerability has been resolved:\n\nriscv: stacktrace: Fix NULL task pointer in ftrace_graph_ret_addr()\n\nWhen dump_backtrace() is called with a NULL task argument, and the\ncall stack contains functions that are being traced,\nwalk_stackframe() eventually calls ftrace_graph_ret_addr() with the\nNULL task pointer, which results in a NULL pointer dereference when\naccessing task->curr_ret_stack.\n\nFix this by assigning the task pointer to the current task in\nwalk_stackframe() when it is NULL, keeping the behavior consistent\nwith other architectures.\n\n[pjw@kernel.org: cleaned up a checkpatch issue]"
+                            }
+                        ],
+                        "affected": [
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "unaffected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/stacktrace.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "ecbf894165a2e86b0830eb82be49f861da2a9e0b",
+                                        "lessThan": "b6080ae563b004c410095d958e4ed2615e6108b6",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    },
+                                    {
+                                        "version": "ecbf894165a2e86b0830eb82be49f861da2a9e0b",
+                                        "lessThan": "f6288ceeb7ead6bd9f528a9e4c7523ece423cd50",
+                                        "status": "affected",
+                                        "versionType": "git"
+                                    }
+                                ]
+                            },
+                            {
+                                "product": "Linux",
+                                "vendor": "Linux",
+                                "defaultStatus": "affected",
+                                "repo": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+                                "programFiles": [
+                                    "arch/riscv/kernel/stacktrace.c"
+                                ],
+                                "versions": [
+                                    {
+                                        "version": "7.2",
+                                        "status": "affected"
+                                    },
+                                    {
+                                        "version": "0",
+                                        "lessThan": "7.2",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.3.11",
+                                        "lessThanOrEqual": "7.3.*",
+                                        "status": "unaffected",
+                                        "versionType": "semver"
+                                    },
+                                    {
+                                        "version": "7.4",
+                                        "lessThanOrEqual": "*",
+                                        "status": "unaffected",
+                                        "versionType": "original_commit_for_fix"
+                                    }
+                                ]
+                            }
+                        ],
+                        "cpeApplicability": [
+                            {
+                                "nodes": [
+                                    {
+                                        "operator": "OR",
+                                        "negate": false,
+                                        "cpeMatch": [
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.3.11"
+                                            },
+                                            {
+                                                "vulnerable": true,
+                                                "criteria": "cpe:2.3:o:linux:linux_kernel:*:*:*:*:*:*:*:*",
+                                                "versionStartIncluding": "7.2",
+                                                "versionEndExcluding": "7.4"
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ],
+                        "references": [
+                            {
+                                "url": "https://git.kernel.org/stable/c/b6080ae563b004c410095d958e4ed2615e6108b6"
+                            },
+                            {
+                                "url": "https://git.kernel.org/stable/c/f6288ceeb7ead6bd9f528a9e4c7523ece423cd50"
+                            }
+                        ],
+                        "title": "riscv: stacktrace: Fix NULL task pointer in ftrace_graph_ret_addr()",
+                        "x_generator": {
+                            "engine": "bippy-1.2.0"
+                        }
+                    }
+                }
+            },
+            "classification_timestamp": "2026-12-30T08:29:00.089663"
         }
     ]
 }

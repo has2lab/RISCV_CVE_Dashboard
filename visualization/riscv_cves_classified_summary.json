@@ -1,7 +1,7 @@
 {
     "metadata": {
-        "total_cves": 196,
-        "classification_date": "2026-12-23T07:47:51.364482",
+        "total_cves": 198,
+        "classification_date": "2026-12-30T08:29:01.089818",
         "model_used": "deepseek-v3.2",
         "provider": "openai",
         "categories": [
@@ -16,14 +16,14 @@
         "config_file": "llm_config.json"
     },
     "statistics": {
-        "total_processed": 196,
-        "successful": 196,
+        "total_processed": 198,
+        "successful": 198,
         "failed": 0,
         "new_categories_created": 0,
         "by_category": {
             "RISC-V CPU/SoC": 27,
             "RISC-V Instruction Set Manual": 1,
-            "Linux Kernel": 138,
+            "Linux Kernel": 140,
             "Simulator": 9,
             "RISC-V Development Tools": 6,
             "Device-Specific Firmware & Applications": 9,
@@ -2629,6 +2629,33 @@
             "severity_assessment": "High - 本地竞态可导致陈旧可写 TLB 项，可能造成内存破坏或权限提升",
             "technical_details": "旧版 mm->tlb_flush_batched 将 pending 和 flushed 两个代际计数压缩到同一个 atomic_t 中，并在 pending 增长到一定程度后同时重置。flush_tlb_batched_pending() 在刷新 TLB 前读取旧值，然后在刷新后对该旧值执行 cmpxchg 以推进 flushed。如果计数在 flush_tlb_mm() 执行期间被重置并再次达到相同值，cmpxchg 会成功，导致并发产生的 unmap 被错误视为已经刷新；之后执行 zap 的代码可能跳过必要的 TLB 刷新，留下可写陈旧 TLB 项，可能造成页表释放后仍被 CPU 写入的严重问题。修复采用两个独立的 atomic_t 计数器：pending 不再重置，flusher 记录刷新前读到的 pending 值并在刷新后直接写入 flushed。为避免 pending 回绕追上 flushed，当 pending 比 flushed 超前超过 INT_MAX 时，将 flushed 提升到 pending-1。由于两个计数器不再原子地一起读取，必须先读 flushed 再读 pending（acquire/release），防止用刚推进的 flushed 与旧的 pending 配对。fork 时通过 init_tlb_flush_pending() 将计数器清零，避免子进程继承不一致的 flushed/pending。关于屏障，现有 x86、arm64、RISC-V 架构代码在清 PTE 和增加 pending 之间隐含了所需屏障；该问题与 RISC-V 无特异性关联，但 RISC-V 的 fully-ordered xchg() 在注释中被作为隐含屏障的例子。",
             "classification_timestamp": "2026-12-23T07:47:50.364281"
+        },
+        {
+            "cve_id": "CVE-2026-157815",
+            "category": "Linux Kernel",
+            "summary": "Linux内核dw_wdt看门狗驱动存在共享中断处理竞态：系统挂起/恢复过程中，驱动在复位并关闭时钟后仍可能被共享中断触发，导致未时钟寄存器读取。修复通过跟踪挂起状态、内存屏障和synchronize_irq()确保访问顺序与同步，特别适配RISC-V等弱内存序架构。",
+            "key_points": [
+                "dw_wdt_irq()以IRQF_SHARED注册，并无条件读取WDOG_INTERRUPT_STATUS_REG_OFFSET寄存器。",
+                "挂起时dw_wdt_suspend()先复位看门狗并关闭时钟，之后才执行suspend_device_irqs()；恢复时resume_device_irqs()先运行，之后dw_wdt_resume()才重新使能时钟，两个窗口期内的共享中断会触发未时钟寄存器访问。",
+                "修复使用WRITE_ONCE()/READ_ONCE()配合mb()/rmb()全I/O屏障，在dw_wdt_resume()的posted MMIO读回刷新与dw_wdt_irq()的状态寄存器读取之间建立可移植顺序，并在dw_wdt_suspend()复位和关时钟前调用synchronize_irq()同步可能正在执行的IRQ处理程序。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "该漏洞源于dw_wdt驱动在系统电源管理过程中的中断处理与设备状态切换缺乏同步。dw_wdt_suspend()在常规dpm_suspend()阶段即复位看门狗并关闭其时钟，但此时IRQ尚未被屏蔽，共享中断仍可能调用dw_wdt_irq()；同样在恢复阶段，IRQ先恢复，而时钟在dw_wdt_resume()中才重新使能。若共享中断在窗口期触发，驱动将读取处于复位且无时钟的看门狗寄存器，可能导致总线错误、系统挂起或崩溃。修复引入suspended状态变量，用WRITE_ONCE()/READ_ONCE()避免编译器或CPU乱序，并用mb()/rmb()保证MMIO读回与状态读取在弱内存序架构（如RISC-V）上的顺序；同时通过synchronize_irq()等待可能正在执行的IRQ处理程序完成后再复位和关时钟，消除窗口期竞态。",
+            "classification_timestamp": "2026-12-30T08:28:16.973708"
+        },
+        {
+            "cve_id": "CVE-2026-157830",
+            "category": "Linux Kernel",
+            "summary": "Linux内核RISC-V架构栈回溯代码存在空指针解引用漏洞。当dump_backtrace()以NULL任务调用且函数图跟踪启用时，walk_stackframe()将NULL传给ftrace_graph_ret_addr()，访问task->curr_ret_stack导致崩溃。修复在walk_stackframe()中检测NULL并赋为当前任务。",
+            "key_points": [
+                "受影响组件为Linux内核RISC-V架构的stacktrace.c，属于架构相关栈回溯逻辑。",
+                "触发条件：ftrace函数图跟踪器启用，且dump_backtrace()以task==NULL调用，例如内核打印调用栈时。",
+                "根因是walk_stackframe()未对NULL任务指针做保护，直接传给ftrace_graph_ret_addr()，后者解引用task->curr_ret_stack。",
+                "修复方法是在walk_stackframe()中检测task==NULL并赋值为current，与其他架构保持一致。"
+            ],
+            "severity_assessment": "Medium",
+            "technical_details": "在RISC-V栈回溯路径中，walk_stackframe()遍历栈帧时会为每个返回地址调用ftrace_graph_ret_addr()来修正被函数图跟踪器修改的返回地址。当传入的任务指针为NULL（表示当前进程调用栈），旧代码直接将NULL传递下去；ftrace_graph_ret_addr()会访问task->curr_ret_stack，触发内核空指针解引用并导致oops/panic。此问题仅在启用ftrace function graph tracer时暴露，通常需要root权限配置tracefs；但NULL任务栈回溯在内核警告、Oops、SysRq等路径中较常见，因此可能造成本地拒绝服务或干扰内核错误处理。补丁在walk_stackframe()入口处将NULL任务替换为current，然后继续使用该非空指针，确保后续函数可安全访问任务结构。",
+            "classification_timestamp": "2026-12-30T08:29:00.089663"
         }
     ]
 }
